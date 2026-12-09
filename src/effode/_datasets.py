@@ -25,7 +25,6 @@ DATASETS = (
             "4.0. Resolve terms before reuse."
         ),
         adapter="effode.data_agent.dabench.tasks",
-        branch="data-agent",
     ),
     Entry(
         "databench",
@@ -45,7 +44,6 @@ DATASETS = (
             "terms."
         ),
         adapter="effode.data_agent.databench.tasks",
-        branch="data-agent",
     ),
     Entry(
         "dabstep",

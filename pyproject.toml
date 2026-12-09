@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "effode"
-version = "0.1.0.dev4"
+version = "0.1.0.dev5"
 description = "Reusable tools for computer science research, evaluation, and reporting"
 readme = "README.md"
 requires-python = ">=3.11"
@@ -22,6 +22,7 @@ classifiers = [
 dependencies = ["jsonschema>=4.18,<5"]
 
 [project.optional-dependencies]
+databench = ["databench-eval==4.0.1"]
 figures = ["matplotlib>=3.9,<4"]
 huggingface = ["datasets>=4,<6"]
 

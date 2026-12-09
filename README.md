@@ -2,7 +2,7 @@
 
 **Focus on your research idea and the code that makes it work.**
 
-[![CI](https://github.com/ericyerongjun/effode/actions/workflows/ci.yml/badge.svg)](https://github.com/ericyerongjun/effode/actions/workflows/ci.yml) · [MIT license](LICENSE) · [Contribute](CONTRIBUTING.md) · [Discussions](https://github.com/ericyerongjun/effode/discussions)
+[![CI](https://github.com/ericyerongjun/effode/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/ericyerongjun/effode/actions/workflows/ci.yml?query=branch%3Amain) · [MIT license](LICENSE) · [Contribute](CONTRIBUTING.md) · [Discussions](https://github.com/ericyerongjun/effode/discussions)
 
 Effode (Efficient Code) provides reusable components for computer science research and engineering. Bring your method as a Python callable, an executable, or saved predictions. Effode can prepare a fixed workload, run the method, score the outputs, and turn measurements into tables and figures.
 
@@ -18,7 +18,7 @@ For automatic discovery in later sessions, run `effode agent --install codex` or
 
 ## Research branches
 
-`main` contains the shared pipeline. Each research field has a dedicated branch for collaborators to develop and try its integrations. Start with [`data-agent`](https://github.com/ericyerongjun/effode/tree/data-agent) for research on agents that analyze data. Follow that branch's installation instructions to use its components. Keep research data, private methods, and experiment outputs in your own workspace.
+The standard installation includes the shared pipeline and [data-agent integrations](docs/data-agent.md). Use `effode catalog list --topic data-agent` to find relevant datasets and baseline code. Each field has a development branch where collaborators can refine integrations before merging them into `main`. Target [`data-agent`](https://github.com/ericyerongjun/effode/tree/data-agent) for new work in this field.
 
 ## Available today
 
@@ -26,6 +26,7 @@ For automatic discovery in later sessions, run `effode agent --install codex` or
 | --- | --- | --- |
 | Find agent datasets, benchmarks, and related methods | [Research catalog](docs/catalog.md) | Upstream links, access requirements, and grading considerations |
 | Load data from local files, ZIP archives, or Hugging Face | [Data readers](docs/data.md) | Records for your own selection and preprocessing |
+| Run a data agent on tables | [Data-agent guide](docs/data-agent.md) | Prepare InfiAgent-DABench or SemEval DataBench tasks, provide per-task workspaces, and score answers |
 | Extract an agent task | [ToolACE first turns](docs/toolace.md) | Filtered tasks with later responses held out |
 | Evaluate function calls with BFCL V4 | [BFCL file exchange](docs/bfcl.md) | Prepare the full `simple_python` category, export predictions, and import per-task outcomes from the separate upstream grader |
 | Run my method or a baseline on the same tasks | [`run`, `prepare`, and `predict`](docs/experiments.md) | Reusable task selection and per-task predictions |
@@ -47,7 +48,7 @@ python -m pip install "git+https://github.com/ericyerongjun/effode.git"
 effode --help
 ```
 
-The base package handles local data, experiments, scoring, and LaTeX tables offline. For Hub streaming or plotting, select the `huggingface` or `figures` extra. Install both together with the following command.
+The base package handles local data, experiments, scoring, and LaTeX tables offline. For SemEval DataBench scoring, add the `databench` extra. For Hub streaming or plotting, select the `huggingface` or `figures` extra. Install both together with the following command.
 
 ```sh
 python -m pip install "effode[huggingface,figures] @ git+https://github.com/ericyerongjun/effode.git"

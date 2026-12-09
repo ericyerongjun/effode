@@ -9,10 +9,30 @@ import pytest
 from effode import Storage, Task, evaluate, prepare
 from effode.cli import main
 from effode.data import read_records
+from effode.data_agent import with_workspace
 from effode.evaluation import compare_success
 from effode.recipes import inspect_recipe
 from effode.reporting import Measurement, export_report
 from effode.toolace import first_turns
+
+
+def test_failed_analysis_cleans_only_its_own_scratch(tmp_path):
+    store = Storage.from_config(home=tmp_path)
+    store.datasets.mkdir()
+    table = store.datasets / "input.csv"
+    table.write_text("original", encoding="utf-8")
+    store.tmp.mkdir()
+    other_job = store.tmp / "other"
+    other_job.mkdir()
+
+    def fail(request, files, scratch):
+        (scratch / "intermediate").write_text("temporary", encoding="utf-8")
+        raise RuntimeError("interrupted")
+
+    with pytest.raises(RuntimeError, match="interrupted"):
+        with_workspace(fail, storage=store)({"files": {"table": table.name}})
+    assert list(store.tmp.iterdir()) == [other_job]
+    assert table.read_text(encoding="utf-8") == "original"
 
 
 def test_future_turns_stay_private_even_when_used_to_select_tasks(tmp_path):

@@ -9,12 +9,13 @@ import sys
 from collections.abc import Iterator, Sequence
 from dataclasses import asdict
 from importlib.metadata import version
+from itertools import islice
 from zipfile import BadZipFile
 
 from . import _catalog_cli
 from ._agent import agent_command
 from .data import read_records
-from .experiment import Task, evaluate, predict, prepare
+from .experiment import Scorer, Task, evaluate, exact_match, predict, prepare
 from .storage import Storage
 
 _ROOTS = ("datasets", "cache", "results", "intermediates", "tmp")
@@ -69,6 +70,21 @@ def _parser() -> argparse.ArgumentParser:
         "--output",
         help="New directory. Defaults to a fresh directory under the results root.",
     )
+    da = commands.add_parser(
+        "dabench",
+        help="Prepare selected InfiAgent-DABench development tasks from local files.",
+    )
+    da.add_argument(
+        "root", help="Directory containing dev questions, labels and tables."
+    )
+    da.add_argument("--level")
+    da.add_argument("--concept")
+    da.add_argument("--table", help="Exact CSV filename.")
+    da.add_argument("--limit", type=int, help="Take the first N matching tasks.")
+    da.add_argument("--source", help="Revision of the local dataset.")
+    da.add_argument(
+        "--output", help="New task directory. Defaults to the results root."
+    )
     inference = commands.add_parser(
         "predict", help="Run a trusted command on the prepared inputs."
     )
@@ -82,9 +98,15 @@ def _parser() -> argparse.ArgumentParser:
         help="Executable and arguments. Reads JSONL on stdin and writes predictions on stdout.",
     )
     scoring = commands.add_parser(
-        "evaluate", help="Compute literal text exact match and print report-ready CSV."
+        "evaluate", help="Score predictions and print report-ready CSV."
     )
     scoring.add_argument("directory")
+    scoring.add_argument(
+        "--metric",
+        choices=("exact_match", "dabench", "databench"),
+        default="exact_match",
+        help="Literal text match (default), InfiAgent-DABench agreement, or SemEval DataBench accuracy.",
+    )
     scoring.add_argument(
         "--label", required=True, help="Name of the method or condition."
     )
@@ -134,7 +156,7 @@ def _parser() -> argparse.ArgumentParser:
         "validate", help="Validate a recipe without running its entry point."
     )
     validate.add_argument("path", help="UTF-8 recipe JSON file.")
-    for command in (paths, validate, report, selection, inference, scoring):
+    for command in (paths, validate, report, selection, da, inference, scoring):
         command.add_argument(
             "--json", action="store_true", help="Print machine-readable output."
         )
@@ -152,8 +174,16 @@ def _tasks(args: argparse.Namespace) -> Iterator[Task]:
 
 
 def _evaluate(args: argparse.Namespace) -> None:
+    from .data_agent import dabench, databench
+
+    scorers: dict[str, Scorer] = {
+        "exact_match": exact_match,
+        "dabench": dabench.question_correct,
+        "databench": databench.question_correct,
+    }
     result = evaluate(
         args.directory,
+        scorers[args.metric],
         label=args.label,
         predictions=args.predictions,
         scores=args.scores,
@@ -161,7 +191,7 @@ def _evaluate(args: argparse.Namespace) -> None:
     if args.json:
         print(
             json.dumps(
-                {"label": result.label, "value": result.value, "metric": "exact_match"}
+                {"label": result.label, "value": result.value, "metric": args.metric}
             )
         )
     else:
@@ -229,8 +259,24 @@ def main(argv: Sequence[str] | None = None) -> int:
             _catalog_cli.execute(args)
         elif args.command == "agent":
             agent_command(args)
-        elif args.command == "prepare":
-            directory = prepare(_tasks(args), output=args.output, source=args.source)
+        elif args.command in {"prepare", "dabench"}:
+            if args.command == "dabench":
+                from .data_agent.dabench import tasks
+
+                selected = tasks(
+                    args.root, level=args.level, concept=args.concept, table=args.table
+                )
+                source = (
+                    f"{args.source or 'Local InfiAgent-DABench dev'}, level={args.level!r}, "
+                    f"concept={args.concept!r}, table={args.table!r}, limit={args.limit!r}"
+                )
+                directory = prepare(
+                    islice(selected, args.limit), output=args.output, source=source
+                )
+            else:
+                directory = prepare(
+                    _tasks(args), output=args.output, source=args.source
+                )
             print(
                 json.dumps({"directory": str(directory)})
                 if args.json
