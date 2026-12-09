@@ -1,0 +1,125 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "effode baseline method recipe, draft 1",
+  "description": "Portable method declaration. Bind tasks, lock dependencies, and report findings separately.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "id",
+    "version",
+    "source",
+    "runtime",
+    "entrypoint",
+    "inputs",
+    "outputs"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "draft-1"
+    },
+    "id": {
+      "type": "string",
+      "not": { "pattern": "[\\r\\n]" },
+      "pattern": "^[a-z0-9][a-z0-9._-]*/[a-z0-9][a-z0-9._-]*$"
+    },
+    "version": {
+      "type": "string",
+      "pattern": "\\S"
+    },
+    "source": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "origin",
+        "location",
+        "sha256"
+      ],
+      "properties": {
+        "origin": {
+          "enum": [
+            "author",
+            "third_party",
+            "reconstruction",
+            "original",
+            "synthetic"
+          ]
+        },
+        "location": {
+          "type": "string",
+          "pattern": "\\S"
+        },
+        "sha256": {
+          "type": "string",
+          "maxLength": 64,
+          "pattern": "^[a-f0-9]{64}$"
+        },
+        "patches": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "location",
+              "sha256",
+              "reason"
+            ],
+            "properties": {
+              "location": {
+                "type": "string",
+                "pattern": "\\S"
+              },
+              "sha256": {
+                "type": "string",
+                "maxLength": 64,
+                "pattern": "^[a-f0-9]{64}$"
+              },
+              "reason": {
+                "type": "string",
+                "pattern": "\\S"
+              }
+            }
+          }
+        }
+      }
+    },
+    "runtime": {
+      "type": "string",
+      "pattern": "\\S"
+    },
+    "entrypoint": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "pattern": "\\S"
+      },
+      "minItems": 1,
+      "description": "Argument vector for the selected worker, never a shell expression."
+    },
+    "inputs": {
+      "type": "string",
+      "pattern": "\\S"
+    },
+    "outputs": {
+      "type": "string",
+      "pattern": "\\S"
+    },
+    "defaults": {
+      "type": "object"
+    },
+    "requirements": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "pattern": "\\S"
+      }
+    },
+    "checks": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "pattern": "\\S"
+      }
+    }
+  }
+}

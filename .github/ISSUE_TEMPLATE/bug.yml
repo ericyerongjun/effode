@@ -1,0 +1,21 @@
+name: Bug report
+description: Report an installation failure, incorrect result, or other defect.
+body:
+  - type: markdown
+    attributes:
+      value: Remove secrets and restricted data. Report vulnerabilities through the Security tab.
+  - type: textarea
+    attributes:
+      label: What happened and what did you expect?
+    validations:
+      required: true
+  - type: textarea
+    attributes:
+      label: Steps to reproduce
+    validations:
+      required: true
+  - type: input
+    attributes:
+      label: Revision, Python version, and operating system
+    validations:
+      required: true

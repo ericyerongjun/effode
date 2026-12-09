@@ -1,0 +1,21 @@
+name: Research integration
+description: Propose a dataset, evaluator, method, or independent verification.
+body:
+  - type: textarea
+    attributes:
+      label: Research need and upstream sources
+    validations:
+      required: true
+  - type: textarea
+    attributes:
+      label: Access terms, compute requirements, and expected evidence
+    validations:
+      required: true
+  - type: textarea
+    attributes:
+      label: How could contributors verify this independently?
+    validations:
+      required: true
+  - type: input
+    attributes:
+      label: Would you like to contribute or help maintain this integration?
