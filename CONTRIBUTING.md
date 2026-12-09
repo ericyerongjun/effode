@@ -35,9 +35,13 @@ Run `python -m pytest` for the shared offline suite. The development group inclu
 
 ## Working agreement
 
+Target `main` for shared pipeline changes. Each research field has a long-lived branch, starting with [`data-agent`](https://github.com/ericyerongjun/effode/tree/data-agent). Base field contributions on that branch and select it as the pull request target. Keep topic code under its Python module. Bring shared fixes from `main` into topic branches regularly. Propose generally useful components for `main` once their interfaces have worked across projects. Register new field branches in the README and CI push list.
+
 Discuss changes to public interfaces, file formats, or scientific protocols before a large implementation. For a focused fix, open a pull request directly. Work on a separate branch and keep the change reviewable.
 
 Document the behavior and limitations. Keep one-off verification scripts local. Generate any necessary test inputs in temporary directories. Keep demonstrations, example projects, datasets, papers, credentials, and experiment outputs out of the repository. Link to upstream materials and state their access conditions.
+
+Use disposable directories for verification downloads, environments, caches, and outputs. Remove them after recording what was checked, including after a failed run. Preserve user-owned files and intentional deliverables. CI rejects common data and output formats and individual files above 5 MiB. Review the staged files for smaller or differently named artifacts too.
 
 Separate paper claims, fresh measurements, and adapted results. Report exclusions, failures, and deviations. Preserve historical findings when corrections arrive. Describe the observed behavior without attributing intent.
 

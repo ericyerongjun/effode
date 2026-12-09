@@ -2,7 +2,7 @@ name: CI
 
 on:
   push:
-    branches: [main]
+    branches: [main, data-agent]
   pull_request:
   workflow_dispatch:
 
@@ -26,10 +26,11 @@ jobs:
           python-version: '3.14'
       - name: Check repository contents
         run: |
-          if git ls-files | grep -Ei '(^|/)(examples?|demos?)(/|$)|(^|/)\.DS_Store$'; then
-            echo 'Keep examples, demos and machine-specific files out of version control.'
+          if git ls-files | grep -Ei '(^|/)(examples?|demos?|datasets|results|runs|artifacts|checkpoints|\.DS_Store)(/|$)|\.(csv|tsv|jsonl|ndjson|parquet|arrow|sqlite3?|duckdb|zip|tar|gz|zst|npy|npz|pt|safetensors|ipynb)$'; then
+            echo 'Keep datasets, outputs, notebooks, examples and local files out of Git.'
             exit 1
           fi
+          git ls-tree -rl HEAD | awk '$4 > 5242880 { print "File exceeds 5 MiB:", $0; bad=1 } END { exit bad }'
       - run: python -m pip install --upgrade pip
       - run: python -m pip install -e . --group dev
       - run: ruff check src tests

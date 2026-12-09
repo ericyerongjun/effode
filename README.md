@@ -8,6 +8,10 @@ Effode (Efficient Code) provides reusable components for computer science resear
 
 Use individual components in your existing project. You can start with measurements from any language or framework. No paper, baseline, account, or project initialization is required.
 
+## Research branches
+
+`main` contains the shared pipeline. Each research field has a dedicated branch for collaborators to develop and try its integrations. Start with [`data-agent`](https://github.com/ericyerongjun/effode/tree/data-agent) for research on agents that analyze data. Follow that branch's installation instructions to use its components. Keep research data, private methods, and experiment outputs in your own workspace.
+
 ## Available today
 
 | I want to | Use | Result |

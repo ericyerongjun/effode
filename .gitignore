@@ -10,6 +10,24 @@ scratch/
 tmp/
 *.ipynb_checkpoints/
 *.local.toml
+*.csv
+*.tsv
+*.jsonl
+*.ndjson
+*.parquet
+*.arrow
+*.sqlite
+*.sqlite3
+*.duckdb
+*.zip
+*.tar
+*.gz
+*.zst
+*.npy
+*.npz
+*.pt
+*.safetensors
+*.ipynb
 
 # Credentials and machine settings
 .env
