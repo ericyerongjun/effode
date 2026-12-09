@@ -2,17 +2,36 @@
 
 **Reproduce once. Verify independently. Reuse everywhere.**
 
-Effode (Efficient Code) is an MIT-licensed project for reusable computer science research pipelines. Our goal is to let researchers compare a new method with published baselines while preserving the evidence behind every score.
+[![CI](https://github.com/ericyerongjun/effode/actions/workflows/ci.yml/badge.svg)](https://github.com/ericyerongjun/effode/actions/workflows/ci.yml) · [MIT license](LICENSE) · [Contribute](CONTRIBUTING.md) · [Discussions](https://github.com/ericyerongjun/effode/discussions)
 
-## Project scope
+Effode (Efficient Code) provides reusable components for computer science experiments. The goal is to let researchers spend their time developing methods while keeping baseline comparisons independently verifiable.
 
-We are starting with agent research. The shared method and evaluation interfaces should also support systems, retrieval, and optimization workloads. The project is in early development.
+**Early development.** The current package resolves storage locations, checks baseline declarations and local file digests, and compares paired task outcomes. The research catalog, experiment runner, and PDF reproduction engine are [planned](docs/roadmap.md).
 
-- [Baseline recipes](docs/baseline-recipe.md) define how to identify and invoke a method across tasks.
-- [Reproduction protocol](docs/reproduction.md) describes how to check released code, trace discrepancies, and evaluate a paper’s claims.
+## Install
 
-## Collaborate
+Use Python 3.11 or newer in a virtual environment. Install directly from GitHub while the project is in development.
 
-We are looking for researchers and engineers to maintain datasets, verify official evaluators, build reproducible execution infrastructure, and independently check results. See [Contributing](CONTRIBUTING.md) or introduce your research area in [Discussions](https://github.com/ericyerongjun/effode/discussions).
+```sh
+python -m pip install "git+https://github.com/ericyerongjun/effode.git"
+effode --version
+```
 
-[MIT license](LICENSE) · [Security reporting](SECURITY.md)
+For reproducible experiments, append `@COMMIT_SHA` to the Git URL using the full commit identifier. After installation, the current components work offline without initialization, an account, or a GPU.
+
+## Choose a component
+
+| Goal | Interface | What you get |
+| --- | --- | --- |
+| Choose storage on a workstation or shared server | [`effode paths` or `effode.Storage.from_config`](docs/storage.md) | Five resolved directories and the source of each setting |
+| Check a baseline declaration | [`effode recipe validate FILE` or `effode.recipes.inspect_recipe`](docs/baseline-recipe.md) | Schema validation and a digest without executing research code |
+| Verify source and patch files | [`effode recipe validate FILE --verify-files`](docs/baseline-recipe.md) | Local SHA-256 verification on supported POSIX systems |
+| Compare two methods on the same tasks | [`effode.evaluation.compare_success`](docs/evaluation.md) | Paired counts and a difference in success rates with strict coverage checks |
+
+Use `effode --help` for command options. Both inspection commands accept `--json`. See the [reproduction protocol](docs/reproduction.md) for how we distinguish a paper’s claim, its implementation, and a measured result.
+
+## Help build effode
+
+We are looking for dataset maintainers, benchmark reviewers, infrastructure engineers, and researchers willing to verify results independently. Agent research is our first application. We also welcome contributors working in systems, retrieval, optimization, and other CS fields.
+
+Read [Contributing](CONTRIBUTING.md), [open an issue](https://github.com/ericyerongjun/effode/issues/new/choose), or [join the discussion](https://github.com/ericyerongjun/effode/discussions). Report vulnerabilities [privately](SECURITY.md).

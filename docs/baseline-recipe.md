@@ -6,6 +6,16 @@ A researcher should be able to select a baseline by name and apply it to a task.
 
 The proposed workflow accepts a paper or a catalog method, resolves dependencies, shows material ambiguities and costs, and returns an inspectable finding with rerun instructions. The general execution workflow is under development.
 
+## Available now
+
+Use `effode recipe validate FILE` or `effode.recipes.inspect_recipe(path, verify_files=False)`. Both validate a draft declaration without running a method, importing its code, fetching source, or applying patches. The result identifies the method, version, origin, SHA-256 of the exact declaration bytes, and number of files checked. Pass `--json` for structured CLI output.
+
+The declaration must be a regular UTF-8 JSON file, at most 4 MiB. Duplicate keys, non-finite numbers, unsupported versions, and schema errors are rejected. A successful declaration check does not establish that its sources exist.
+
+With `--verify-files` or `verify_files=True`, effode checks the source and each listed patch against its digest. This requires POSIX descriptor-relative file access. Each location must reference a regular file beneath the declaration directory using a relative path with no symlinks or parent traversal. A matching digest establishes agreement with that declaration only. Verify the declaration’s origin separately.
+
+Python callers receive a frozen `RecipeInfo` with `id`, `version`, `origin`, `digest`, and `verified_files`. Invalid inputs raise `ValueError`. Filesystem failures raise `OSError`.
+
 ## Five records with different lifetimes
 
 | Record | Created by | Contents |

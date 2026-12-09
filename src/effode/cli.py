@@ -1,0 +1,119 @@
+"""Command-line interface for inspecting local research configuration."""
+
+from __future__ import annotations
+
+import argparse
+import json
+import sys
+from collections.abc import Sequence
+from dataclasses import asdict
+from importlib.metadata import version
+
+from .storage import Storage
+
+_ROOTS = ("datasets", "cache", "results", "intermediates", "tmp")
+
+
+def _display(value: object) -> str:
+    """Keep terminal output on one line even for untrusted file metadata."""
+    return "".join(c if c.isprintable() else ascii(c)[1:-1] for c in str(value))
+
+
+def _parser() -> argparse.ArgumentParser:
+    parser = argparse.ArgumentParser(
+        prog="effode", description="Inspect research storage and baseline recipes."
+    )
+    parser.add_argument(
+        "--version", action="version", version=f"effode {version('effode')}"
+    )
+    commands = parser.add_subparsers(dest="command", required=True)
+    paths = commands.add_parser(
+        "paths", help="Resolve storage settings without writing files."
+    )
+    paths.add_argument("--config", help="Read this TOML profile.")
+    paths.add_argument("--home", help="Override the common storage root.")
+    for name in _ROOTS:
+        paths.add_argument(f"--{name}", help=f"Override the {name} directory.")
+    paths.add_argument(
+        "--datasets-read-only",
+        action=argparse.BooleanOptionalAction,
+        default=None,
+        help="Override the requested dataset access policy.",
+    )
+    recipe = commands.add_parser("recipe", help="Inspect a baseline recipe.")
+    validate = recipe.add_subparsers(required=True).add_parser(
+        "validate", help="Validate a recipe without running its entry point."
+    )
+    validate.add_argument("path", help="UTF-8 recipe JSON file.")
+    validate.add_argument(
+        "--verify-files",
+        action="store_true",
+        help="Also verify SHA-256 digests of local source and patches on POSIX.",
+    )
+    for command in (paths, validate):
+        command.add_argument(
+            "--json", action="store_true", help="Print machine-readable output."
+        )
+    return parser
+
+
+def _paths(args: argparse.Namespace) -> None:
+    storage = Storage.from_config(
+        args.config,
+        home=args.home,
+        datasets=args.datasets,
+        cache=args.cache,
+        results=args.results,
+        intermediates=args.intermediates,
+        tmp=args.tmp,
+        datasets_read_only=args.datasets_read_only,
+    )
+    settings = {name: str(getattr(storage, name)) for name in _ROOTS}
+    values: dict[str, str | bool] = {
+        **settings,
+        "datasets_read_only": storage.datasets_read_only,
+    }
+    sources = dict(storage.sources)
+    if args.json:
+        print(json.dumps({"settings": values, "sources": sources}, sort_keys=True))
+    else:
+        for name, value in values.items():
+            print(f"{name:20} {_display(value)}  [{_display(sources[name])}]")
+
+
+def _recipe(args: argparse.Namespace) -> None:
+    from .recipes import inspect_recipe
+
+    info = inspect_recipe(args.path, verify_files=args.verify_files)
+    if args.json:
+        print(json.dumps(asdict(info), sort_keys=True))
+    else:
+        print(
+            f"Valid declaration    {info.id} ({_display(info.version)}, {info.origin})"
+        )
+        print(f"Recipe SHA-256       {info.digest}")
+        print(
+            f"Files verified       {info.verified_files}"
+            if args.verify_files
+            else "File verification    skipped"
+        )
+
+
+def main(argv: Sequence[str] | None = None) -> int:
+    """Return 0 on success or 1 for invalid input. argparse uses 2 for usage errors."""
+    args = _parser().parse_args(argv)
+    try:
+        if args.command == "paths":
+            _paths(args)
+        else:
+            _recipe(args)
+    except (ValueError, OSError) as exc:
+        message = str(exc)
+        print(
+            json.dumps({"error": message})
+            if args.json
+            else f"effode: {_display(message)}",
+            file=sys.stderr,
+        )
+        return 1
+    return 0

@@ -10,6 +10,22 @@ We welcome researchers, research software engineers, and maintainers. Use [Discu
 - **Independent verification.** Repeat a result, publish permitted evidence, and document disagreements or missing information.
 - **Documentation and community.** Clarify installation, review contributions, triage issues, and help new contributors.
 
+## Development checks
+
+Use an isolated Python 3.11+ environment with pip 25.1 or newer. From the repository root, install the editable package and run the same checks as CI.
+
+```sh
+python -m pip install --upgrade pip
+python -m pip install --group dev -e .
+ruff check src tests
+ruff format --check src tests
+mypy
+python -m pytest
+python -m build
+```
+
+The tests run offline after installation. The distribution job builds a wheel from the source archive and tests that installed wheel. Keep the packaged schema and its validation tests synchronized. For cross-platform changes, inspect the operating system matrix before claiming support.
+
 ## Working agreement
 
 Discuss changes to public interfaces, file formats, or scientific protocols before a large implementation. For a focused fix, open a pull request directly. Work on a separate branch and keep the change reviewable.
