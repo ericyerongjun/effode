@@ -17,6 +17,12 @@ Use the [shared suite](tests/test_regressions.py) first. A pull request can be c
 
 Keep a permanent case only when you can name a realistic failure that would otherwise escape the suite and matter to users. Prefer a short regression that fails before the fix and passes afterward. Extend or replace an existing case when it exercises the same behavior. Avoid routine success cases for every helper, large combinations of equivalent inputs, and assertions about implementation details. We have no test-count or line-coverage target.
 
+## Add a catalog choice
+
+Maintain the shared inventory on `main`. Add an `Entry` to [datasets](src/effode/_datasets.py) or [baseline code](src/effode/_baselines.py). Choose a unique, stable ID. Describe the research task, upstream source, access and reuse limits, and what remains external. Use existing topic tags where possible. Name an adapter only when it exists and identify its branch.
+
+For direct retrieval, verify the public repository, full commit ID, and suggested paths against upstream. Inspect `effode catalog files ID --suggested` and exercise a small transfer in disposable storage when feasible. Leave gated, external, or unverified distribution routes manual. Regenerate the browsable list with `effode catalog list --markdown > docs/resources.md`. Commit only the metadata and documentation. State what you checked in the pull request.
+
 ## Development checks
 
 Use an isolated Python 3.11+ environment with pip 25.1 or newer. From the repository root, install the editable package and run the same checks as CI.

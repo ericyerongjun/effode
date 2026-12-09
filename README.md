@@ -8,6 +8,14 @@ Effode (Efficient Code) provides reusable components for computer science resear
 
 Use individual components in your existing project. You can start with measurements from any language or framework. No paper, baseline, account, or project initialization is required.
 
+## Choose datasets and baseline code
+
+Browse the [complete packaged list](docs/resources.md) on GitHub or search it locally with `effode catalog list`. Use `effode catalog list --related-to ID` to find baseline code for a dataset. The [catalog guide](docs/catalog.md) explains how to filter by topic, preview file sizes, and download just the selected paths. Baseline retrieval saves source code without running it.
+
+**Working through a coding agent?** Give it the [effode research instructions](src/effode/skills/effode-research/SKILL.md) or ask it to read `effode agent --json` in your environment. It can present relevant choices with IDs, terms, storage requirements, and available adapters before fetching anything.
+
+For automatic discovery in later sessions, run `effode agent --install codex` or `effode agent --install claude` from your research project after installing effode. This adds a project-local skill and preserves existing instructions. No global configuration is changed.
+
 ## Research branches
 
 `main` contains the shared pipeline. Each research field has a dedicated branch for collaborators to develop and try its integrations. Start with [`data-agent`](https://github.com/ericyerongjun/effode/tree/data-agent) for research on agents that analyze data. Follow that branch's installation instructions to use its components. Keep research data, private methods, and experiment outputs in your own workspace.

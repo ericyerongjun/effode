@@ -1,5 +1,41 @@
 # Agent research catalog
 
+**[Browse all packaged datasets and baseline implementations](resources.md)**. The index is curated and grows with contributions. It includes resources that require manual access. The research notes below give additional context and reading.
+
+## Discover locally
+
+`effode catalog list` and `effode catalog show ID` read the installed inventory offline. Every catalog command accepts `--json`. Use `effode agent` to read the same workflow that coding agents can install in a research project.
+
+| Command | Purpose |
+| --- | --- |
+| `effode catalog list [--kind dataset\|baseline] [--topic TAG] [--search TEXT] [--downloadable]` | Filter by exact topic, all search words, kind, or direct retrieval. The JSON response includes each entry's details. |
+| `effode catalog list --related-to ID` | Find baseline code associated with a workload, or workloads associated with a baseline. Check protocol compatibility separately. An empty list means no link is recorded. |
+| `effode catalog show ID` | Inspect source, revision, suggested paths, paper, restrictions, adapter, and required branch where known. |
+| `effode catalog files ID` | Query upstream metadata. Preview files, byte counts, unsupported objects, and destination without saving payloads. Add `--summary` to omit individual paths. |
+| `effode catalog fetch ID` | Save the selection in a new directory and record its provenance. |
+
+For **files** and **fetch**, repeat `--path FILE_OR_DIRECTORY` to select exact paths and directory contents, or pass `--suggested` to use the curated selection. Neither flag means **the entire pinned source**, which may be large. Always preview the same selection and destination you intend to fetch. Suggestions can be useful for inspection while omitting dependencies, licenses, other splits, weights, or files needed for execution.
+
+Use `--config PROFILE` for [storage](storage.md) or `--output DIRECTORY` to override the destination. Datasets default to `ID/REVISION` below the configured dataset root. Baselines default to `baselines/ID/REVISION` below the cache root. Choose another new directory for a different selection of the same revision. Keep changes to baseline code in durable project storage.
+
+On **fetch**, `--max-bytes N` rejects a selection above the budget before file contents transfer. Sizes cover selected files, excluding metadata, network overhead, and filesystem allocation. The final `.effode-source.json` records the upstream source, revision, and exact paths. An absent or unreadable receipt indicates an incomplete selection. Keep the receipt private if it contains local paths.
+
+## Access and execution
+
+Direct retrieval uses anonymous public Hugging Face dataset or GitHub file endpoints. Provider quotas apply. For gated or manually distributed resources, follow the upstream terms and use the local files with a compatible adapter. A snapshot contains regular files at one revision, without Git history. GitHub submodules, symlinks, unresolved LFS pointers, and truncated trees need upstream tools. A repository can also reference separately distributed assets.
+
+Upstream terms can differ between code and data. In particular, the [DABench Hub card](https://huggingface.co/datasets/infiagent/DABench) lists Apache-2.0 while the [authors' release notes](https://github.com/InfiAgent/InfiAgent/blob/3d6c4a70198e0a41fadf539f5b43c88b8c1a2d9c/examples/DA-Agent/README.md) label the data CC BY-NC 4.0. Resolve the terms for your intended use before relying on that release.
+
+An installed adapter means the named effode integration is present. Check its optional dependencies and supported scope. A downloaded baseline still needs review, an isolated environment, configuration, and evaluation under the intended protocol. Follow the [reproduction protocol](reproduction.md) before reporting a reproduced result.
+
+## Python and agent access
+
+Import `catalog` from `effode`. Use `list_entries`, `get`, or `describe` offline. `plan` returns the destination, files, and total bytes. `fetch` returns the saved directory. For a disposable experiment, use `catalog.temporary` as a context manager. It removes its own selection under the configured temporary root on exit. Pass `paths` or `suggested=True` and the same byte limit to control retrieval.
+
+For project-local discovery, use `effode agent --install codex --project DIRECTORY` or `effode agent --install claude --project DIRECTORY`. These install the portable skill under `.agents/skills` or `.claude/skills`. Restart the agent session if needed. Installation leaves existing differing files untouched. Other agents can read `effode agent --json` on demand. Package installation alone does not change agent settings.
+
+## Research context
+
 Choose a resource by what your experiment needs to observe. Recorded conversations can answer questions about the next action. To measure whether the action solved a task, many benchmarks also need the resulting environment state.
 
 Browse the upstream data, scoring code, and methods below without cloning them. **Listing a project does not imply an effode integration.** See [available components](../README.md#available-today) for executable support. The linked projects retain their own terms.
