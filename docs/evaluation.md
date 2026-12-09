@@ -1,5 +1,7 @@
 # Paired task success
 
+For a single method, use [`evaluate`](experiments.md#score-and-report). Its optional per-task score file can supply Boolean outcomes for the paired comparison below.
+
 Use `effode.evaluation.compare_success(expected_ids, *, method, baseline)` for equally weighted binary outcomes on a fixed set of tasks.
 
 Supply the expected task IDs from the experiment manifest. Supply each method as an iterable of pairs containing a string task ID and a Boolean outcome. Order is irrelevant. IDs are matched exactly. Every expected ID must occur once on each side.

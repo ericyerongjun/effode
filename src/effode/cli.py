@@ -3,12 +3,16 @@
 from __future__ import annotations
 
 import argparse
+import csv
 import json
 import sys
-from collections.abc import Sequence
+from collections.abc import Iterator, Sequence
 from dataclasses import asdict
 from importlib.metadata import version
+from zipfile import BadZipFile
 
+from .data import read_records
+from .experiment import Task, evaluate, predict, prepare
 from .storage import Storage
 
 _ROOTS = ("datasets", "cache", "results", "intermediates", "tmp")
@@ -21,12 +25,52 @@ def _display(value: object) -> str:
 
 def _parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
-        prog="effode", description="Report measurements and inspect research inputs."
+        prog="effode",
+        description="Prepare tasks, run methods, score predictions, and report results.",
     )
     parser.add_argument(
         "--version", action="version", version=f"effode {version('effode')}"
     )
     commands = parser.add_subparsers(dest="command", required=True)
+    selection = commands.add_parser(
+        "prepare", help="Select task fields from JSON, JSONL, CSV, or ZIP."
+    )
+    selection.add_argument("file")
+    selection.add_argument("--member", help="Exact path inside a ZIP archive.")
+    selection.add_argument("--id-field", default="id")
+    selection.add_argument("--input-field", default="input")
+    selection.add_argument("--reference-field", default="reference")
+    selection.add_argument("--source", help="Dataset revision or selection note.")
+    selection.add_argument(
+        "--output",
+        help="New directory. Defaults to a fresh directory under the results root.",
+    )
+    inference = commands.add_parser(
+        "predict", help="Run a trusted command on the prepared inputs."
+    )
+    inference.add_argument(
+        "--output", help="New predictions JSONL path. Place options before DIRECTORY."
+    )
+    inference.add_argument("directory", metavar="DIRECTORY")
+    inference.add_argument(
+        "method",
+        nargs=argparse.REMAINDER,
+        help="Executable and arguments. Reads JSONL on stdin and writes predictions on stdout.",
+    )
+    scoring = commands.add_parser(
+        "evaluate", help="Compute literal text exact match and print report-ready CSV."
+    )
+    scoring.add_argument("directory")
+    scoring.add_argument(
+        "--label", required=True, help="Name of the method or condition."
+    )
+    scoring.add_argument(
+        "--predictions",
+        help="Saved predictions. Defaults to predictions.jsonl in the task directory.",
+    )
+    scoring.add_argument(
+        "--scores", help="Save individual outcomes to a new JSONL file."
+    )
     report = commands.add_parser(
         "report", help="Export a table or comparison figure from measured results."
     )
@@ -66,11 +110,40 @@ def _parser() -> argparse.ArgumentParser:
         "validate", help="Validate a recipe without running its entry point."
     )
     validate.add_argument("path", help="UTF-8 recipe JSON file.")
-    for command in (paths, validate, report):
+    for command in (paths, validate, report, selection, inference, scoring):
         command.add_argument(
             "--json", action="store_true", help="Print machine-readable output."
         )
     return parser
+
+
+def _tasks(args: argparse.Namespace) -> Iterator[Task]:
+    for index, row in enumerate(read_records(args.file, member=args.member), 1):
+        try:
+            yield Task(
+                row[args.id_field], row[args.input_field], row[args.reference_field]
+            )
+        except KeyError as exc:
+            raise ValueError(f"Record {index} has no field {exc}") from exc
+
+
+def _evaluate(args: argparse.Namespace) -> None:
+    result = evaluate(
+        args.directory,
+        label=args.label,
+        predictions=args.predictions,
+        scores=args.scores,
+    )
+    if args.json:
+        print(
+            json.dumps(
+                {"label": result.label, "value": result.value, "metric": "exact_match"}
+            )
+        )
+    else:
+        writer = csv.writer(sys.stdout, lineterminator="\n")
+        writer.writerow(("label", "value"))
+        writer.writerow((result.label, result.value))
 
 
 def _paths(args: argparse.Namespace) -> None:
@@ -128,13 +201,27 @@ def main(argv: Sequence[str] | None = None) -> int:
     """Return 0 on success or 1 for invalid input. argparse uses 2 for usage errors."""
     args = _parser().parse_args(argv)
     try:
-        if args.command == "paths":
+        if args.command == "prepare":
+            directory = prepare(_tasks(args), output=args.output, source=args.source)
+            print(
+                json.dumps({"directory": str(directory)})
+                if args.json
+                else _display(directory)
+            )
+        elif args.command == "predict":
+            path = predict(args.directory, args.method, output=args.output)
+            print(
+                json.dumps({"predictions": str(path)}) if args.json else _display(path)
+            )
+        elif args.command == "evaluate":
+            _evaluate(args)
+        elif args.command == "paths":
             _paths(args)
         elif args.command == "report":
             _report(args)
         else:
             _recipe(args)
-    except (ValueError, OSError) as exc:
+    except (ValueError, OSError, BadZipFile) as exc:
         message = str(exc)
         print(
             json.dumps({"error": message})

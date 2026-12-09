@@ -2,7 +2,7 @@
 
 The researcher owns the research question, the proposed method, the experimental decisions, and the interpretation. Effode should make the remaining work repeatable across projects. The simplest integration should require only the code or results the researcher already has.
 
-This is the project design. See [available components](../README.md) for current support.
+This is the project design. Use the [local experiment interface](experiments.md) to run a method today. See [available components](../README.md) for current support.
 
 ## Design around the iteration loop
 

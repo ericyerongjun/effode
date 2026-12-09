@@ -4,7 +4,7 @@
 
 [![CI](https://github.com/ericyerongjun/effode/actions/workflows/ci.yml/badge.svg)](https://github.com/ericyerongjun/effode/actions/workflows/ci.yml) · [MIT license](LICENSE) · [Contribute](CONTRIBUTING.md) · [Discussions](https://github.com/ericyerongjun/effode/discussions)
 
-Effode (Efficient Code) is building reusable infrastructure for computer science research and engineering. You decide what to investigate, implement your method, and interpret the evidence. Effode’s goal is to handle the recurring work around that contribution, from preparing data and running experiments to generating figures, tables, and engineering reports.
+Effode (Efficient Code) provides reusable components for computer science research and engineering. Bring your method as a Python callable, an executable, or saved predictions. Effode can prepare a fixed workload, run the method, score the outputs, and turn measurements into tables and figures.
 
 Use individual components in your existing project. You can start with measurements from any language or framework. No paper, baseline, account, or project initialization is required.
 
@@ -12,13 +12,19 @@ Use individual components in your existing project. You can start with measureme
 
 | I want to | Use | Result |
 | --- | --- | --- |
+| Find agent datasets, benchmarks, and related methods | [Research catalog](docs/catalog.md) | Upstream links, access requirements, and grading considerations |
+| Load data from local files, ZIP archives, or Hugging Face | [Data readers](docs/data.md) | Records for your own selection and preprocessing |
+| Extract an agent task | [ToolACE first turns](docs/toolace.md) | Filtered tasks with later responses held out |
+| Evaluate function calls with BFCL V4 | [BFCL file exchange](docs/bfcl.md) | Prepare the full `simple_python` category, export predictions, and import per-task outcomes from the separate upstream grader |
+| Run my method or a baseline on the same tasks | [`run`, `prepare`, and `predict`](docs/experiments.md) | Reusable task selection and per-task predictions |
+| Score existing predictions | [`evaluate`](docs/experiments.md#score-and-report) | Mean custom score or text agreement, with optional per-task scores |
 | Turn measured results into a paper table | [`effode report` or `export_report`](docs/reporting.md) | LaTeX table and a record of the values used |
 | Generate a figure for a paper or engineering report | [Reporting with the figures extra](docs/reporting.md) | PDF, SVG, or PNG point plot with optional intervals |
 | Compare paired task outcomes | [`compare_success`](docs/evaluation.md) | Matched counts, success rates, and a difference with coverage checks |
 | Choose where experiments store data and results | [`effode paths` or `Storage.from_config`](docs/storage.md) | Five resolved directories and the source of each setting |
 | Inspect a reusable baseline | [`effode recipe validate` or `inspect_recipe`](docs/baseline-recipe.md) | Method ID, version, and origin from the declaration |
 
-**Early development.** Dataset adapters, managed execution, model integrations, the research catalog, and automated paper reproduction are [planned](docs/roadmap.md). The current reporting tools work with measurements you already have.
+**Early development.** Start with the [experiment interface](docs/experiments.md) to connect several stages. Local execution is for trusted code. Managed workers, provider adapters, and automated paper reproduction are [planned](docs/roadmap.md). Catalog listings link to upstream work and indicate where separate tools are needed.
 
 ## Install
 
@@ -29,13 +35,13 @@ python -m pip install "git+https://github.com/ericyerongjun/effode.git"
 effode --help
 ```
 
-For figure export, install the optional plotting dependencies.
+The base package handles local data, experiments, scoring, and LaTeX tables offline. For Hub streaming or plotting, select the `huggingface` or `figures` extra. Install both together with the following command.
 
 ```sh
-python -m pip install "effode[figures] @ git+https://github.com/ericyerongjun/effode.git"
+python -m pip install "effode[huggingface,figures] @ git+https://github.com/ericyerongjun/effode.git"
 ```
 
-For a fixed revision, append `@COMMIT_SHA` to the Git URL using the full commit identifier. The installed components work offline. Table export needs no plotting package or TeX installation.
+For a fixed revision, append `@COMMIT_SHA` to the Git URL using the full commit identifier. On shared servers, [configure storage](docs/storage.md) before preparing large workloads. Table export needs no TeX installation.
 
 ## Where the project is going
 

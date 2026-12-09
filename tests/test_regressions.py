@@ -6,17 +6,50 @@ import os
 
 import pytest
 
-from effode import Storage
+from effode import Storage, Task, evaluate, prepare
 from effode.cli import main
+from effode.data import read_records
 from effode.evaluation import compare_success
 from effode.recipes import inspect_recipe
 from effode.reporting import Measurement, export_report
+from effode.toolace import first_turns
 
 
-def test_pairs_follow_task_ids_even_when_results_arrive_out_of_order():
+def test_future_turns_stay_private_even_when_used_to_select_tasks(tmp_path):
+    messages = [
+        {"from": "user", "value": "request"},
+        {"from": "assistant", "value": "target"},
+        {"from": "tool", "value": "private observation"},
+    ]
+    tasks = first_turns(
+        [{"system": "instructions", "conversations": messages}], has_tool_response=True
+    )
+    directory = prepare(tasks, output=tmp_path / "run")
+    assert list(read_records(directory / "inputs.jsonl")) == [
+        {
+            "id": "toolace:0",
+            "input": {"system": "instructions", "conversations": messages[:1]},
+        }
+    ]
+    assert list(read_records(directory / "references.jsonl")) == [
+        {"id": "toolace:0", "reference": "target"}
+    ]
+
+
+def test_pairs_follow_task_ids_even_when_results_arrive_out_of_order(tmp_path):
+    ids = ["a", "b", "c"]
+    directory = prepare(
+        (Task(key, key, key.upper()) for key in ids), output=tmp_path / "tasks"
+    )
+    (directory / "predictions.jsonl").write_text(
+        '{"id":"c","prediction":"B"}\n{"id":"a","prediction":"A"}\n{"id":"b","prediction":"C"}\n',
+        encoding="utf-8",
+    )
+    scores = tmp_path / "scores.jsonl"
+    assert evaluate(directory, label="method", scores=scores).value == 1 / 3
     result = compare_success(
-        ["a", "b", "c"],
-        method=[("a", True), ("b", False), ("c", False)],
+        ids,
+        method=((row["id"], row["score"]) for row in read_records(scores)),
         baseline=[("c", True), ("a", False), ("b", True)],
     )
     assert (result.method_only, result.baseline_only) == (1, 2)
