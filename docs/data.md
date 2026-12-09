@@ -18,7 +18,7 @@ Use `read_records(path, *, member=None)` with a UTF-8 file. Relative paths use t
 Install the optional dependency in the same environment as effode.
 
 ```sh
-python -m pip install "effode[huggingface] @ git+https://github.com/ericyerongjun/effode.git"
+python -m pip install "effode[huggingface] @ git+https://github.com/ericyerongjun/effode.git@data-agent"
 ```
 
 Use `read_huggingface(repo_id, *, split, revision, config=None, storage=None)`. Supply the Hub repository ID, a named split, and a revision. Prefer a commit for repeatable selections. Use `config` for datasets with multiple configurations. Private or gated data requires the appropriate access and Hugging Face authentication.

@@ -51,10 +51,10 @@ This reducer supports per-task means. For corpus metrics, interactive grading, o
 effode prepare FILE [--member MEMBER] [--id-field FIELD] [--input-field FIELD]
     [--reference-field FIELD] [--output DIRECTORY] [--source TEXT]
 effode predict [--output FILE] DIRECTORY -- EXECUTABLE [ARG ...]
-effode evaluate DIRECTORY --label NAME [--predictions FILE] [--scores FILE]
+effode evaluate DIRECTORY --label NAME [--metric METRIC] [--predictions FILE] [--scores FILE]
 ```
 
-Preparation reads top-level fields named `id`, `input`, and `reference` by default. Use Python for nested projections or filtering. Put effode options before the directory for `predict`. The command runs once without shell expansion. Evaluation prints a CSV header and one exact-match measurement suitable for [reporting](reporting.md). Each command accepts `--json` for machine-readable output.
+Preparation reads top-level fields named `id`, `input`, and `reference` by default. Use Python for nested projections or filtering. Put effode options before the directory for `predict`. The command runs once without shell expansion. Evaluation prints a CSV header and one measurement suitable for [reporting](reporting.md). The default metric is literal text agreement. See the [data-agent interfaces](../README.md#connect-a-data-agent) for field-specific grading. Each command accepts `--json` for machine-readable output.
 
 ## Interrupted runs
 
