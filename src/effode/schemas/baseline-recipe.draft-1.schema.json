@@ -20,7 +20,9 @@
     },
     "id": {
       "type": "string",
-      "not": { "pattern": "[\\r\\n]" },
+      "not": {
+        "pattern": "[\\r\\n]"
+      },
       "pattern": "^[a-z0-9][a-z0-9._-]*/[a-z0-9][a-z0-9._-]*$"
     },
     "version": {
@@ -32,8 +34,7 @@
       "additionalProperties": false,
       "required": [
         "origin",
-        "location",
-        "sha256"
+        "location"
       ],
       "properties": {
         "origin": {
@@ -51,8 +52,8 @@
         },
         "sha256": {
           "type": "string",
-          "maxLength": 64,
-          "pattern": "^[a-f0-9]{64}$"
+          "deprecated": true,
+          "description": "Legacy metadata. Ignored by effode."
         },
         "patches": {
           "type": "array",
@@ -61,7 +62,6 @@
             "additionalProperties": false,
             "required": [
               "location",
-              "sha256",
               "reason"
             ],
             "properties": {
@@ -71,8 +71,8 @@
               },
               "sha256": {
                 "type": "string",
-                "maxLength": 64,
-                "pattern": "^[a-f0-9]{64}$"
+                "deprecated": true,
+                "description": "Legacy metadata. Ignored by effode."
               },
               "reason": {
                 "type": "string",
@@ -80,6 +80,10 @@
               }
             }
           }
+        },
+        "revision": {
+          "type": "string",
+          "pattern": "\\S"
         }
       }
     },

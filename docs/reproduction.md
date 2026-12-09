@@ -38,7 +38,7 @@ Report completeness by scope. A checkpoint can enable inference verification whi
 
 Map the described algorithm and equations to the executed code path. Check known-answer examples, boundary cases, invariants, intermediate values, and negative controls. Verify that inputs influence outputs, task IDs survive conversion, and reported measurements derive from the observed run. Compare against an independent reference or official evaluator. Test the evaluator itself.
 
-Keep the method isolated from held-out labels and the authoritative scorer. Validate raw predictions, hashes, and complete trial counts outside the method process. A program that prints a target number without producing the required evidence fails this check. Report exactly which behaviors passed, failed, or remain untested.
+Keep the method isolated from held-out labels and the authoritative scorer. Validate raw predictions, task IDs, and complete trial counts outside the method process. A program that prints a target number without producing the required evidence fails this check. Report exactly which behaviors passed, failed, or remain untested.
 
 ### What choices affect the result?
 
@@ -80,8 +80,8 @@ Show reported, as-released, independently scored, and adapted results side by si
 
 Keep private findings private by default. For a proposed public finding, provide a minimal reproducible case, uncertainty, and a correction channel. Preserve author clarifications, independent reviews, and superseding releases as linked versions. Withdraw unsupported findings visibly. Describe observable behavior and avoid attributing intent.
 
-## 4. Acceptance tests for the future engine
+## 4. Evaluating the future engine
 
-Test whether excluding failed trials changes a reported comparison. Also cover an incomplete training release, an unused suspicious default, unequal retry budgets, a changed scorer, a correct implementation with inconclusive stochastic results, a paper-only reconstruction, and an intentionally unsupported claim.
+Use independent research evaluations for scientific questions such as whether excluding failures changes a comparison or whether an undocumented setting affects a result. Keep these investigations separate from the shared software regression suite.
 
 Measure false declarations of agreement and disagreement against independently reviewed cases. Track time to first useful finding, unresolved blockers, compute cost, and the fraction of recipes a second lab can reuse without manual edits.

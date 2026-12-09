@@ -45,7 +45,9 @@ Use `source` to retain a run identifier, workload revision, or other provenance 
 | `figure.pdf` | Vector point plot with embedded font support for print |
 | `figure.svg` | Vector point plot with outlined glyphs for portable display |
 | `figure.png` | 300 dpi raster plot for reports and presentations |
-| `report.json` | Ordered measurements, units, interval description, optional source, CSV digest when applicable, exporter versions, and SHA-256 digests of the requested files |
+| `report.json` | Ordered measurements, units, interval description, optional source, exporter versions, and output filenames |
+
+Manifest version 2 lists output filenames in `artifacts`. For older version 1 reports, read the keys of `artifacts_sha256` instead. New reports omit input and output checksums. Supply a run ID or dataset revision through `source` when needed.
 
 The manifest is written last. Treat an output directory without it as incomplete. Review the plot, table width, labels, and interpretation before publication. Use a Unicode-capable TeX engine and fonts for non-ASCII labels. Rendering can vary across font and software versions.
 

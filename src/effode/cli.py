@@ -66,11 +66,6 @@ def _parser() -> argparse.ArgumentParser:
         "validate", help="Validate a recipe without running its entry point."
     )
     validate.add_argument("path", help="UTF-8 recipe JSON file.")
-    validate.add_argument(
-        "--verify-files",
-        action="store_true",
-        help="Also verify SHA-256 digests of local source and patches on POSIX.",
-    )
     for command in (paths, validate, report):
         command.add_argument(
             "--json", action="store_true", help="Print machine-readable output."
@@ -105,18 +100,12 @@ def _paths(args: argparse.Namespace) -> None:
 def _recipe(args: argparse.Namespace) -> None:
     from .recipes import inspect_recipe
 
-    info = inspect_recipe(args.path, verify_files=args.verify_files)
+    info = inspect_recipe(args.path)
     if args.json:
         print(json.dumps(asdict(info), sort_keys=True))
     else:
         print(
             f"Valid declaration    {info.id} ({_display(info.version)}, {info.origin})"
-        )
-        print(f"Recipe SHA-256       {info.digest}")
-        print(
-            f"Files verified       {info.verified_files}"
-            if args.verify_files
-            else "File verification    skipped"
         )
 
 

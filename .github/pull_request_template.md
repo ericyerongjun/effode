@@ -4,7 +4,7 @@ Describe the problem and the change.
 
 ## Verification
 
-List checks run, results, and any remaining limitations.
+Describe what you checked and what you observed. If you added a permanent test, name the failure it catches that the shared suite missed.
 
 ## Compatibility and evidence
 

@@ -3,8 +3,6 @@
 from __future__ import annotations
 
 import csv
-import hashlib
-import io
 import json
 import math
 import os
@@ -70,8 +68,8 @@ def _csv_number(text: str) -> float:
     return value
 
 
-def _read_csv(raw: bytes) -> tuple[Measurement, ...]:
-    reader = csv.reader(io.StringIO(raw.decode("utf-8-sig"), newline=""), strict=True)
+def _read_csv(lines: Iterable[str]) -> tuple[Measurement, ...]:
+    reader = csv.reader(lines, strict=True)
     rows = []
     try:
         header = next(reader, [])
@@ -195,11 +193,9 @@ def export_report(
     if not selected or not set(selected) <= _FORMATS:
         raise ValueError("Choose at least one report format from tex, pdf, svg, png")
 
-    csv_digest = None
     if isinstance(measurements, (str, os.PathLike)):
-        raw = Path(measurements).read_bytes()
-        rows = _read_csv(raw)
-        csv_digest = hashlib.sha256(raw).hexdigest()
+        with Path(measurements).open(encoding="utf-8-sig", newline="") as stream:
+            rows = _read_csv(stream)
     else:
         rows = tuple(measurements)
     if not rows or any(not isinstance(row, Measurement) for row in rows):
@@ -217,7 +213,7 @@ def export_report(
     destination.parent.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory(dir=destination.parent, prefix=".effode-") as temp:
         staging = Path(temp)
-        hashes: dict[str, str] = {}
+        artifacts: list[str] = []
         versions = {"effode": version("effode")}
         for fmt in selected:
             if fmt == "tex":
@@ -233,18 +229,17 @@ def export_report(
                     rows, metric=metric, unit=unit, interval=interval, destination=path
                 )
                 versions["matplotlib"] = version("matplotlib")
-            hashes[path.name] = hashlib.sha256(path.read_bytes()).hexdigest()
+            artifacts.append(path.name)
 
         manifest = {
-            "schema_version": 1,
+            "schema_version": 2,
             "metric": metric,
             "unit": unit,
             "interval": interval,
             "source": source,
-            "input_csv_sha256": csv_digest,
             "measurements": [asdict(row) for row in rows],
             "versions": versions,
-            "artifacts_sha256": hashes,
+            "artifacts": artifacts,
         }
         name = "report.json"
         (staging / name).write_text(
@@ -252,5 +247,5 @@ def export_report(
             encoding="utf-8",
             newline="\n",
         )
-        _publish(staging, destination, [*hashes, name])
+        _publish(staging, destination, [*artifacts, name])
     return destination / name

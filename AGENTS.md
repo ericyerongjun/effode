@@ -32,9 +32,11 @@ Help the researcher spend their time on the proposed idea and its implementation
 
 ## When changing effode itself
 
-- Preserve public imports, installation, initialization, CLI behavior, configuration precedence, and saved artifact formats. Explain any unavoidable break and provide a migration path and compatibility tests.
+- Preserve public imports, installation, initialization, CLI behavior, configuration precedence, and saved artifact formats. Explain any unavoidable break and give migration instructions.
 - Keep domain dependencies optional. Prefer a versioned adapter or isolated worker for incompatible toolchains. Avoid import-time downloads, global environment changes, or writes to the checkout.
-- Cover the changed behavior with the smallest meaningful test. Use redistributable synthetic fixtures for offline tests. For official metrics, compare against a pinned upstream evaluator and report the cases actually checked.
+- Keep the implementation direct. Use existing versions, run IDs, and recorded settings for provenance. Avoid routine file hashing and speculative checks. Keep safeguards that address a concrete correctness, privacy, or data-loss risk.
+- Run the shared regression suite for code changes. Do not automatically generate tests for a patch or chase coverage. Keep exploratory checks local and summarize their results. Add or extend a permanent case only for a distinct, consequential failure the suite misses. Prefer replacing redundant cases. Follow the [contribution policy](CONTRIBUTING.md#keep-the-regression-suite-small).
+- For official metrics, compare against a pinned upstream evaluator and report the cases actually checked.
 - Update documentation and support status with the change. Never commit examples, demos, local research artifacts, or credentials. Construct small test inputs at runtime. Keep shared coding guidance here so Claude and Codex follow the same conventions.
 - When blocked, delegate an independent investigation if agent tools are available. Check upstream documentation and test the proposed solution before adopting it.
 

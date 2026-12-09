@@ -16,7 +16,7 @@ Use individual components in your existing project. You can start with measureme
 | Generate a figure for a paper or engineering report | [Reporting with the figures extra](docs/reporting.md) | PDF, SVG, or PNG point plot with optional intervals |
 | Compare paired task outcomes | [`compare_success`](docs/evaluation.md) | Matched counts, success rates, and a difference with coverage checks |
 | Choose where experiments store data and results | [`effode paths` or `Storage.from_config`](docs/storage.md) | Five resolved directories and the source of each setting |
-| Inspect a reusable baseline | [`effode recipe validate` or `inspect_recipe`](docs/baseline-recipe.md) | Declaration validation and optional local file verification on supported POSIX systems |
+| Inspect a reusable baseline | [`effode recipe validate` or `inspect_recipe`](docs/baseline-recipe.md) | Method ID, version, and origin from the declaration |
 
 **Early development.** Dataset adapters, managed execution, model integrations, the research catalog, and automated paper reproduction are [planned](docs/roadmap.md). The current reporting tools work with measurements you already have.
 
