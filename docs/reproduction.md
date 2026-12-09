@@ -1,5 +1,9 @@
 # How effode should verify a paper claim
 
+**Reproduce once. Verify independently. Reuse everywhere.**
+
+This optional workflow helps researchers investigate prior work or prepare a baseline. The [main research workflow](workflow.md) can proceed independently.
+
 **Proposed protocol.** [Common recipe](baseline-recipe.md)
 
 The reproduction engine should be a client of effode’s normal pipeline. Every method uses the same source resolver, dataset manifests, execution workers, trial accounting, storage, and evaluation interfaces. A paper reader prepares inputs to these components. It cannot certify its own reconstruction.

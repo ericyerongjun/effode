@@ -1,4 +1,4 @@
-"""Command-line interface for inspecting local research configuration."""
+"""Command-line tools for research results, storage, and method declarations."""
 
 from __future__ import annotations
 
@@ -21,12 +21,33 @@ def _display(value: object) -> str:
 
 def _parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
-        prog="effode", description="Inspect research storage and baseline recipes."
+        prog="effode", description="Report measurements and inspect research inputs."
     )
     parser.add_argument(
         "--version", action="version", version=f"effode {version('effode')}"
     )
     commands = parser.add_subparsers(dest="command", required=True)
+    report = commands.add_parser(
+        "report", help="Export a table or comparison figure from measured results."
+    )
+    report.add_argument(
+        "csv", help="UTF-8 CSV with label,value and optional lower,upper."
+    )
+    report.add_argument(
+        "--metric", required=True, help="Name of the measured quantity."
+    )
+    report.add_argument("--output", required=True, help="New report directory.")
+    report.add_argument("--unit", help="Unit shared by the measurements.")
+    report.add_argument(
+        "--interval", help="Meaning of the supplied lower and upper bounds."
+    )
+    report.add_argument("--source", help="Optional run identifier or provenance note.")
+    report.add_argument(
+        "--format",
+        choices=("tex", "pdf", "svg", "png"),
+        action="append",
+        help="Repeat to select multiple outputs. Defaults to tex. Figures need effode[figures].",
+    )
     paths = commands.add_parser(
         "paths", help="Resolve storage settings without writing files."
     )
@@ -50,7 +71,7 @@ def _parser() -> argparse.ArgumentParser:
         action="store_true",
         help="Also verify SHA-256 digests of local source and patches on POSIX.",
     )
-    for command in (paths, validate):
+    for command in (paths, validate, report):
         command.add_argument(
             "--json", action="store_true", help="Print machine-readable output."
         )
@@ -99,12 +120,29 @@ def _recipe(args: argparse.Namespace) -> None:
         )
 
 
+def _report(args: argparse.Namespace) -> None:
+    from .reporting import export_report
+
+    manifest = export_report(
+        args.csv,
+        metric=args.metric,
+        output=args.output,
+        unit=args.unit,
+        interval=args.interval,
+        source=args.source,
+        formats=args.format or ("tex",),
+    )
+    print(json.dumps({"manifest": str(manifest)}) if args.json else _display(manifest))
+
+
 def main(argv: Sequence[str] | None = None) -> int:
     """Return 0 on success or 1 for invalid input. argparse uses 2 for usage errors."""
     args = _parser().parse_args(argv)
     try:
         if args.command == "paths":
             _paths(args)
+        elif args.command == "report":
+            _report(args)
         else:
             _recipe(args)
     except (ValueError, OSError) as exc:

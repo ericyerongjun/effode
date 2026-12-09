@@ -62,6 +62,29 @@ def test_unknown_command_is_usage_error(tmp_path: Path) -> None:
     assert result.returncode == 2
 
 
+def test_report_from_existing_results(tmp_path: Path) -> None:
+    (tmp_path / "scores.csv").write_text("label,value\na,3.5\n", encoding="utf-8")
+    args = (
+        "report",
+        "scores.csv",
+        "--metric",
+        "Latency",
+        "--unit",
+        "ms",
+        "--output",
+        "paper",
+        "--json",
+    )
+    result = invoke(tmp_path, *args)
+    assert result.returncode == 0, result.stderr
+    manifest = Path(json.loads(result.stdout)["manifest"])
+    assert manifest.samefile(tmp_path / "paper/report.json")
+    assert "Latency (ms)" in (manifest.parent / "table.tex").read_text("utf-8")
+    repeated = invoke(tmp_path, *args)
+    assert repeated.returncode == 1
+    assert "new report directory" in json.loads(repeated.stderr)["error"]
+
+
 def test_recipe_cannot_forge_terminal_output(tmp_path: Path) -> None:
     declaration = {
         "schema_version": "draft-1",

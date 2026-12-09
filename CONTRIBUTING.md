@@ -4,7 +4,8 @@ We welcome researchers, research software engineers, and maintainers. Use [Discu
 
 ## Where collaborators can help
 
-- **Research methods.** Identify what a paper actually claims and what evidence a fair comparison requires.
+- **Research workflows.** Identify recurring work around a new method. Help make it possible to connect an existing implementation without rewriting the experiment.
+- **Figures and reports.** Improve scientific plots, LaTeX tables, engineering summaries, accessible labeling, and traceability to measurements.
 - **Datasets and benchmarks.** Document access terms, stable identifiers, split semantics, and evaluator versions. Verify scores against upstream.
 - **Infrastructure.** Test installation, storage on shared Linux servers, failure recovery, and artifact integrity.
 - **Independent verification.** Repeat a result, publish permitted evidence, and document disagreements or missing information.
@@ -19,12 +20,12 @@ python -m pip install --upgrade pip
 python -m pip install --group dev -e .
 ruff check src tests
 ruff format --check src tests
-mypy
+python -m mypy
 python -m pytest
 python -m build
 ```
 
-The tests run offline after installation. The distribution job builds a wheel from the source archive and tests that installed wheel. Keep the packaged schema and its validation tests synchronized. For cross-platform changes, inspect the operating system matrix before claiming support.
+The development group includes plotting dependencies. The tests run offline after installation. The distribution job builds a wheel from the source archive and tests that installed wheel. Keep the packaged schema and its validation tests synchronized. For cross-platform changes, inspect the operating system matrix before claiming support.
 
 ## Working agreement
 

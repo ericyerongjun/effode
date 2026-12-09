@@ -4,14 +4,14 @@ build-backend = "hatchling.build"
 
 [project]
 name = "effode"
-version = "0.1.0.dev0"
-description = "Reusable research pipelines and reproducible baseline evaluation"
+version = "0.1.0.dev1"
+description = "Reusable tools for computer science research, evaluation, and reporting"
 readme = "README.md"
 requires-python = ">=3.11"
 license = "MIT"
 license-files = ["LICENSE"]
 authors = [{ name = "effode contributors" }]
-keywords = ["research", "reproducibility", "evaluation", "benchmarking"]
+keywords = ["research", "experiments", "evaluation", "visualization", "reproducibility"]
 classifiers = [
   "Development Status :: 2 - Pre-Alpha",
   "Intended Audience :: Science/Research",
@@ -20,6 +20,9 @@ classifiers = [
   "Typing :: Typed",
 ]
 dependencies = ["jsonschema>=4.18,<5"]
+
+[project.optional-dependencies]
+figures = ["matplotlib>=3.9,<4"]
 
 [project.urls]
 Repository = "https://github.com/ericyerongjun/effode"
@@ -34,6 +37,7 @@ test = ["pytest>=8,<10"]
 dev = [
   { include-group = "test" },
   "build>=1.2,<2",
+  "matplotlib>=3.9,<4",
   "mypy==1.20.2",
   "ruff==0.17.6",
   "types-jsonschema>=4.18,<5",
@@ -57,6 +61,5 @@ extend-exclude = ["examples", "demos"]
 select = ["E4", "E7", "E9", "F", "I", "UP", "B", "SIM", "RUF"]
 
 [tool.mypy]
-python_version = "3.11"
 strict = true
 files = ["src/effode"]

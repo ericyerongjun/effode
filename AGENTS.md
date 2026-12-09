@@ -1,15 +1,21 @@
 # Working on research with effode
 
-Effode is intended to help computer science researchers test ideas, reuse baselines, and evaluate results. Agent research is the first application. Keep general interfaces usable for other domains, including systems experiments with no model or conversation.
+Help the researcher spend their time on the proposed idea and its implementation. Use effode for recurring data preparation, execution, evaluation, visualization, and reporting wherever a tested component exists. Agent research is the first application. Keep general interfaces useful for other computer science and engineering work.
 
 ## Start with the research question
 
-- Identify the proposed contribution, comparison methods, target task, and evidence that would change the conclusion. Use the researcher's stated protocol. Surface consequential gaps and document assumptions.
+- Identify the proposed contribution, target task, and evidence that would change the conclusion. Use the researcher's stated protocol. Surface consequential gaps and document assumptions.
 - Inspect the current checkout, installed version, and available documentation before choosing an API or command. A roadmap, catalog entry, or paper is not evidence that an integration works.
 - Reuse working readers, task definitions, baselines, executors, and evaluators. Keep the experimental change small enough to explain what caused a difference. Spend effort on the proposed method, controls, ablations, and failure analysis.
 - In a downstream project, keep novel methods, experiment definitions, and private data references in that project. Add a small adapter when necessary. Avoid rewriting shared infrastructure to accommodate one experiment.
 
-## Make comparisons defensible
+## Support the full research workflow
+
+- Start at the stage the researcher needs. An ordinary method, measurement, or figure request needs no prior paper, baseline, or recipe. Preserve existing code and outputs when they suffice.
+- Separate decisions about the hypothesis, controls, and interpretation from mechanical preparation, execution, analysis, and formatting. Automate the latter. Make consequential scientific assumptions visible.
+- Generate paper figures, tables, and engineering summaries from one validated set of measurements. Preserve units, source identifiers, exclusions, interval definitions, and displayed precision. Never infer missing measurements or statistical significance. Check rendered outputs before delivery.
+
+## When reproducing or comparing methods
 
 - Follow the [reproduction protocol](docs/reproduction.md) and [common recipe design](docs/baseline-recipe.md). Use effode’s shared execution and evaluation components as they become available. Preserve untouched release behavior, independently score the same evidence, and record repairs or adaptations separately.
 - Assess completeness, tested behavior, alignment with the paper, and claim support separately. Trace consequential discrepancies to executed settings, quantify their effect where possible, and avoid speculation about intent.
@@ -34,4 +40,4 @@ Effode is intended to help computer science researchers test ideas, reuse baseli
 
 ## Finish with evidence
 
-Report what changed in the method or infrastructure, what ran, the exact configuration or manifest needed to repeat it, where outputs live, and any failed or unverified claims. Distinguish planned work from completed work.
+Report the research change, checks run, outputs, limitations, and the smallest command or configuration needed to regenerate them. Distinguish planned work from completed work.
