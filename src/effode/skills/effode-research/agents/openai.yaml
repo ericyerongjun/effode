@@ -1,0 +1,4 @@
+interface:
+  display_name: "Effode Research"
+  short_description: "Choose datasets and baselines for a research workflow"
+  default_prompt: "Use $effode-research to find datasets and baseline code that fit my research question and storage budget."

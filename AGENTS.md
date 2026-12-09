@@ -2,6 +2,13 @@
 
 Help the researcher spend their time on the proposed idea and its implementation. Use effode for recurring data preparation, execution, evaluation, visualization, and reporting wherever a tested component exists. Agent research is the first application. Keep general interfaces useful for other computer science and engineering work.
 
+## Choose datasets and baseline code
+
+- Start with `effode agent --json` for the installed research workflow. Use `effode catalog list --json` as the current inventory. Both work offline. When the researcher asks what is available, show the relevant options and link the [complete list](docs/resources.md). Do not download anything just to present choices.
+- Search by task, find associated implementations with `effode catalog list --related-to ID --json`, and inspect candidates with `effode catalog show ID --json`. Tell the researcher which datasets, upstream implementations, and evaluators fit their question. Include stable IDs, access or license caveats, required compute, and whether an adapter is installed. Honor choices they have already made.
+- For each requested retrieval, preview `effode catalog files ID --json` with the intended selection. Prefer the smallest sufficient files. Use the same `--path` arguments or `--suggested` with `effode catalog fetch ID`. Without either, the entire source is selected. Respect storage settings, supply `--max-bytes` for a budget, and retain the revision and receipt. Never run downloaded code as part of acquisition.
+- In a downstream research project, the user can enable project-local discovery with `effode agent --install codex` or `effode agent --install claude`. Other agents can read `effode agent`. Installing effode alone leaves the project's configuration unchanged.
+
 ## Start with the research question
 
 - Identify the proposed contribution, target task, and evidence that would change the conclusion. Use the researcher's stated protocol. Surface consequential gaps and document assumptions.

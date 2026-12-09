@@ -12,6 +12,8 @@ from importlib.metadata import version
 from itertools import islice
 from zipfile import BadZipFile
 
+from . import _catalog_cli
+from ._agent import agent_command
 from .data import read_records
 from .experiment import Scorer, Task, evaluate, exact_match, predict, prepare
 from .storage import Storage
@@ -33,6 +35,28 @@ def _parser() -> argparse.ArgumentParser:
         "--version", action="version", version=f"effode {version('effode')}"
     )
     commands = parser.add_subparsers(dest="command", required=True)
+    _catalog_cli.configure(
+        commands.add_parser(
+            "catalog",
+            help="Choose datasets or baseline code and retrieve selected files.",
+        )
+    )
+    agent = commands.add_parser(
+        "agent", help="Print the packaged research skill or install it in one project."
+    )
+    agent.add_argument(
+        "--install",
+        choices=("codex", "claude"),
+        help="Install project-local guidance for this agent.",
+    )
+    agent.add_argument(
+        "--project",
+        default=".",
+        help="Existing research project directory for installation.",
+    )
+    agent.add_argument(
+        "--json", action="store_true", help="Print machine-readable output."
+    )
     selection = commands.add_parser(
         "prepare", help="Select task fields from JSON, JSONL, CSV, or ZIP."
     )
@@ -231,7 +255,11 @@ def main(argv: Sequence[str] | None = None) -> int:
     """Return 0 on success or 1 for invalid input. argparse uses 2 for usage errors."""
     args = _parser().parse_args(argv)
     try:
-        if args.command in {"prepare", "dabench"}:
+        if args.command == "catalog":
+            _catalog_cli.execute(args)
+        elif args.command == "agent":
+            agent_command(args)
+        elif args.command in {"prepare", "dabench"}:
             if args.command == "dabench":
                 from .data_agent.dabench import tasks
 

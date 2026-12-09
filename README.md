@@ -17,6 +17,16 @@ python -m pip install "git+https://github.com/ericyerongjun/effode.git@data-agen
 effode dabench --help
 ```
 
+## Choose datasets and baseline code
+
+Browse the [complete packaged list](docs/resources.md) on GitHub or search it locally with `effode catalog list`. Use `effode catalog list --related-to ID` to find baseline code for a dataset. The [catalog guide](docs/catalog.md) explains how to filter by topic, preview file sizes, and download just the selected paths. Baseline retrieval saves source code without running it.
+
+For this branch, start with `effode catalog list --topic data-agent`. Use `effode catalog list --related-to dabench --json` to see implementations linked to InfiAgent-DABench. Its suggested download includes the questions, labels, and one table. Select `--table test_ave.csv` when preparing that subset.
+
+**Working through a coding agent?** Give it the [effode research instructions](src/effode/skills/effode-research/SKILL.md) or ask it to read `effode agent --json` in your environment. It can present relevant choices with IDs, terms, storage requirements, and available adapters before fetching anything.
+
+For automatic discovery in later sessions, run `effode agent --install codex` or `effode agent --install claude` from your research project after installing effode. This adds a project-local skill and preserves existing instructions. No global configuration is changed.
+
 ## Connect a data agent
 
 Keep your model, tools, prompts, and agent loop in your project. Supply a callable with the signature `method(request, files, scratch)`. It receives the public request dictionary, a mapping of logical filenames to local paths, and an empty temporary directory for this task. Return a JSON-compatible answer. For InfiAgent-DABench, return the requested formatted text.
@@ -34,7 +44,7 @@ Keep your model, tools, prompts, and agent loop in your project. Supply a callab
 
 ### InfiAgent-DABench protocol
 
-The [pinned dev release](https://huggingface.co/datasets/infiagent/DABench/tree/b455d578e30fee513abd79936cbdf7a6de026cb5) contains 257 questions. Local roots need `da-dev-questions.jsonl`, `da-dev-labels.jsonl`, and selected CSVs under `da-dev-tables/`. Filter by difficulty (`easy`, `medium`, `hard`), exact concept, or filename. Filters intersect. A limit takes the first matches in source order. Record the selection and any local modifications.
+The [pinned dev release](https://huggingface.co/datasets/infiagent/DABench/tree/b455d578e30fee513abd79936cbdf7a6de026cb5) contains 257 questions. Check the [conflicting release terms](docs/catalog.md#access-and-execution) before reuse. Local roots need `da-dev-questions.jsonl`, `da-dev-labels.jsonl`, and selected CSVs under `da-dev-tables/`. Filter by difficulty (`easy`, `medium`, `hard`), exact concept, or filename. Filters intersect. A limit takes the first matches in source order. Record the selection and any local modifications.
 
 The request contains `question`, `constraints`, and `format`. The local metric checks all expected `@name[value]` answers, accepting literal matches or absolute numeric error below 0.000001. Extra keys are ignored and the last duplicate wins. We checked 775 nonempty diagnostic cases against the [upstream scoring logic](https://github.com/InfiAgent/InfiAgent/blob/3d6c4a70198e0a41fadf539f5b43c88b8c1a2d9c/examples/DA-Agent/eval_closed_form.py). Empty answers count as incorrect here. The [published workflow](https://proceedings.mlr.press/v235/hu24s.html) includes response reformatting. Report this local accuracy, denominator, and formatting policy separately from published scores.
 
