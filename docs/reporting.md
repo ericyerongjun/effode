@@ -12,7 +12,7 @@ effode report FILE --metric NAME --output DIRECTORY
 
 Supply a new output directory, including under your configured results root if desired. Relative paths use the current directory. Existing directories are never overwritten. The command prints the manifest path. With `--json`, it returns an object with a `manifest` field.
 
-The default format is `tex`. Repeat `--format` for every desired output, including `tex` when requesting both a figure and table. Figure formats need the optional [figures installation](../README.md#install). Table generation requires only the base package.
+The default format is `tex`. Repeat `--format` for every desired output, including `tex` when requesting both a figure and table. Figure formats need the optional [figures extra](index.md#optional-components). Table generation requires only the base package.
 
 ## Input contract
 

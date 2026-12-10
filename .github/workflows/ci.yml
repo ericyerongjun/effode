@@ -75,4 +75,10 @@ jobs:
           python -c "import matplotlib, mcp"
       - run: python -m pip check
       - run: effode --version
+      - name: Verify offline guides in the installed wheel
+        if: matrix.os == 'ubuntu-latest' && matrix.python == '3.11'
+        run: |
+          for guide in docs/*.md; do
+            effode agent --guide "$(basename "$guide" .md)" | diff -u "$guide" -
+          done
       - run: python -m pytest

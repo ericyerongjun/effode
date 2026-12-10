@@ -1,4 +1,4 @@
 interface:
   display_name: "Effode Research"
-  short_description: "Connect datasets, experiments, papers and presentations"
-  default_prompt: "Use $effode-research to find datasets and baseline code that fit my research question and storage budget."
+  short_description: "Run research workflows from data to papers"
+  default_prompt: "Use $effode-research to advance my research question from the code and results already in this project."

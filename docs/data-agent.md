@@ -1,8 +1,8 @@
 # Connect a data agent
 
-The [standard installation](../README.md#install) includes both task adapters. The SemEval scorer uses the optional `databench` extra.
+The [standard installation](index.md#install) includes both task adapters. The SemEval scorer uses the optional `databench` extra.
 
-For data-agent research, start with `effode catalog list --topic data-agent`. Use `effode catalog list --related-to dabench --json` to see implementations linked to InfiAgent-DABench. Its suggested download includes the questions, labels, and one table. Select `--table test_ave.csv` when preparing that subset.
+For data-agent research, start with `effode catalog list --topic data-agent --brief --json`. Use `effode catalog list --related-to dabench --brief --json` to see implementations linked to InfiAgent-DABench. Its suggested download includes the questions, labels, and one table. Select `--table test_ave.csv` when preparing that subset.
 
 Keep your model, tools, prompts, and agent loop in your project. Supply a callable with the signature `method(request, files, scratch)`. It receives the public request dictionary, a mapping of logical filenames to local paths, and an empty temporary directory for this task. Return a JSON-compatible answer. For InfiAgent-DABench, return the requested formatted text.
 
@@ -44,13 +44,9 @@ Import `databench` from `effode.data_agent` for this separate Parquet benchmark.
 
 The method receives the question and a file named `table.parquet` through `with_workspace`. Choose your own Parquet reader. IDs distinguish splits and variants. Use the adapter's filters before slicing tasks so row positions stay stable.
 
-For scoring, install the optional `databench` extra. Pass `databench.question_correct` to `effode.evaluate` or use `effode evaluate --metric databench`. This calls the [upstream typed comparator](https://github.com/jorses/databench_eval) for each answer. Effode requires one prediction per selected task and takes the mean. Report the split, variant, and selection with the score.
+For scoring, install the [databench extra](index.md#optional-components) at your current effode revision. Pass `databench.question_correct` to `effode.evaluate` or use `effode evaluate --metric databench`. This calls the [upstream typed comparator](https://github.com/jorses/databench_eval) for each answer. Effode requires one prediction per selected task and takes the mean. Report the split, variant, and selection with the score.
 
 We checked the adapter against `databench-eval==4.0.1` on 20 training questions from `025_Data` across five answer types. Twelve references differed between full and Lite. All 120 diagnostic decisions and six aggregate values matched upstream. This checks scoring compatibility on one table.
-
-```sh
-python -m pip install "effode[databench] @ git+https://github.com/ericyerongjun/effode.git"
-```
 
 ## Help improve data-agent support
 

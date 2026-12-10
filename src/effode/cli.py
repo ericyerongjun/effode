@@ -69,9 +69,16 @@ def _parser() -> argparse.ArgumentParser:
         )
     )
     agent = commands.add_parser(
-        "agent", help="Print the packaged research skill or install it in one project."
+        "agent",
+        help="Read the research skill, open one offline guide or install the skill.",
     )
-    agent.add_argument(
+    guidance = agent.add_mutually_exclusive_group()
+    guidance.add_argument(
+        "--guide",
+        metavar="TOPIC",
+        help="Read one guide for this version. Start with index or use a topic such as experiments.",
+    )
+    guidance.add_argument(
         "--install",
         choices=("codex", "claude"),
         help="Install project-local guidance for this agent.",

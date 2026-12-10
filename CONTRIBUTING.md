@@ -25,6 +25,8 @@ For direct retrieval, verify the public repository, full commit ID, and suggeste
 
 ## Development checks
 
+Keep the README focused on initial setup. Put instructions shared by Codex and Claude Code in the [research skill](src/effode/skills/effode-research/SKILL.md). Keep task details in one [guide](docs/index.md) under `docs/`. The wheel packages these files for offline use through `effode agent --guide NAME`. Update the relevant guide when changing an interface or support status.
+
 Use an isolated Python 3.11+ environment with pip 25.1 or newer. From the repository root, install the editable package and run the same checks as CI.
 
 ```sh

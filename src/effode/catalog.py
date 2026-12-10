@@ -63,6 +63,7 @@ def list_entries(
     """Search the installed index. Every whitespace-separated search term must match."""
     matches = []
     linked = related(related_to) if related_to else None
+    words = search.casefold().split()
     for entry in _ENTRIES:
         if linked is not None and entry.id not in linked:
             continue
@@ -71,6 +72,9 @@ def list_entries(
         if topic and topic.casefold() not in (tag.casefold() for tag in entry.topics):
             continue
         if downloadable and not entry.provider:
+            continue
+        if not words:
+            matches.append(entry)
             continue
         text = " ".join(
             (
@@ -83,7 +87,7 @@ def list_entries(
                 entry.url,
             )
         ).casefold()
-        if all(word in text for word in search.casefold().split()):
+        if all(word in text for word in words):
             matches.append(entry)
     return matches
 
@@ -96,20 +100,25 @@ def get(resource_id: str) -> Entry:
     raise ValueError(f"Unknown resource {resource_id!r}. Use effode catalog list.")
 
 
-def describe(resource_id: str) -> dict[str, Any]:
-    """Include the installation's adapter availability alongside upstream metadata."""
-    entry = get(resource_id)
+def _brief(entry: Entry) -> dict[str, str | bool]:
     installed = False
     if entry.adapter:
         module, name = entry.adapter.rsplit(".", 1)
         with suppress(ModuleNotFoundError):
             installed = callable(getattr(import_module(module), name, None))
     return {
-        **asdict(entry),
+        "id": entry.id,
+        "name": entry.name,
+        "kind": entry.kind,
         "downloadable": entry.provider is not None,
         "adapter_installed": installed,
-        "related": related(resource_id),
     }
+
+
+def describe(resource_id: str) -> dict[str, Any]:
+    """Include the installation's adapter availability alongside upstream metadata."""
+    entry = get(resource_id)
+    return {**asdict(entry), **_brief(entry), "related": related(resource_id)}
 
 
 @dataclass(frozen=True, slots=True)

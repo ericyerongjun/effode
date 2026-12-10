@@ -56,6 +56,8 @@ effode evaluate DIRECTORY --label NAME [--metric METRIC] [--predictions FILE] [-
 
 Preparation reads top-level fields named `id`, `input`, and `reference` by default. Use Python for nested projections or filtering. Put effode options before the directory for `predict`. The command runs once without shell expansion. Evaluation prints a CSV header and one measurement suitable for [reporting](reporting.md). The default metric is literal text agreement. See the [data-agent interfaces](data-agent.md) for field-specific grading. Each command accepts `--json` for machine-readable output.
 
+For a table or figure, save the standard output of `effode evaluate` as CSV by omitting `--json`. Check that evaluation succeeded, then pass the CSV to `effode report`. When combining conditions, keep one header and use the same metric, units and protocol.
+
 ## Interrupted runs
 
 An absent or unreadable `tasks.json` means preparation did not complete. Prediction and score writers leave unfinished work under `.partial.jsonl`. They publish the final name using a hard link in the same directory, so choose storage that supports hard links. Inspect partial evidence before retrying with a new filename. A completed selection can be reused even if prediction failed. Automatic retries and checkpoint recovery are planned.

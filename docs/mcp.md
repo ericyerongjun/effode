@@ -8,14 +8,9 @@ The client supplies the model and decides which tools to call. Effode reads sour
 
 Use a dedicated folder containing only material the client may see. The server can list supported files, read their contents and write new drafts in that folder. A hosted client may send tool results to its provider. Follow your institution’s rules for unpublished papers and private measurements.
 
-In an activated [Python environment](../README.md#install), install the tools and create a folder. Replace the folder with an existing research directory if preferred.
+Install the [mcp extra](index.md#optional-components) at your current effode revision. Add `figures` if you need plots from measurements.
 
-```sh
-python -m pip install "effode[mcp,figures] @ git+https://github.com/ericyerongjun/effode.git"
-mkdir -p "$HOME/effode-papers"
-```
-
-Omit `,figures` if you already have plots or only need tables. On Windows, create the folder in Explorer or PowerShell. The configuration generator works on Windows, macOS and Linux.
+Choose an existing folder or create one with `mkdir -p "$HOME/effode-papers"` on macOS or Linux. On Windows, create the folder in Explorer or PowerShell. Substitute the chosen folder in the commands below.
 
 ## 2. Connect one client
 
@@ -23,13 +18,13 @@ Run the command for your client in the environment you just installed. **Add `--
 
 ### Codex
 
-From the root of your research project, register the server for that project. Skip this step if you already ran it from the README.
+From the root of your research project, register the server for that project.
 
 ```sh
 effode mcp --workspace "$HOME/effode-papers" --install-codex .
 ```
 
-This appends the missing `[mcp_servers.effode]` table to `.codex/config.toml`. It preserves unrelated settings and stops if an existing effode registration differs. It leaves trust decisions, approval policies and global settings alone. Codex loads project configuration in trusted projects. Open a fresh session there and check `/mcp` in the CLI. The optional [research skill](../README.md#use-a-coding-agent) can be invoked with `$effode-research`.
+This appends the missing `[mcp_servers.effode]` table to `.codex/config.toml`. It preserves unrelated settings and stops if an existing effode registration differs. It leaves trust decisions, approval policies and global settings alone. Codex loads project configuration in trusted projects. Open a fresh session there and check `/mcp` in the CLI. The optional [research skill](catalog.md#python-and-agent-access) can be invoked with `$effode-research`.
 
 **Upgrading or reviewing first?** Run `effode mcp --workspace "$HOME/effode-papers" --print-config codex`. Include `--zotero` if appropriate. Compare the printed settings with your existing table and merge the command, arguments and environment names. Keep local tool filters and approval settings. Earlier configurations may omit storage protections. Restart the session after changes.
 

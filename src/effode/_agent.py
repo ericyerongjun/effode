@@ -1,12 +1,30 @@
-"""Display the packaged research skill or install it in one project."""
+"""Give coding agents the skill and task guides for the installed version."""
 
 import argparse
 import json
+from importlib.metadata import version
 from importlib.resources import files
+from importlib.resources.abc import Traversable
 from pathlib import Path
 
 _NAME = "effode-research"
 _SKILL = files("effode").joinpath("skills", _NAME)
+
+
+def _guides() -> dict[str, Traversable]:
+    directory = files("effode").joinpath("guides")
+    # Editable installs import src/effode directly. Use the same docs tree
+    # that Hatch includes under effode/guides in the wheel.
+    if not directory.is_dir():
+        source = Path(__file__).resolve().parent
+        if source.parent.name != "src" or not (source.parent.parent / "docs").is_dir():
+            raise ValueError("Missing packaged guides. Reinstall effode.")
+        directory = source.parent.parent / "docs"
+    return {
+        file.name.removesuffix(".md"): file
+        for file in directory.iterdir()
+        if file.name.endswith(".md") and file.is_file()
+    }
 
 
 def _install(project: Path, agent: str) -> dict[str, object]:
@@ -29,7 +47,7 @@ def _install(project: Path, agent: str) -> dict[str, object]:
             pending[path] = content
         elif not path.is_file() or path.read_bytes() != content:
             raise ValueError(
-                f"Keeping local file {path}. Compare it with the bundled skill."
+                f"Keeping local file {path}. Compare with 'effode agent' and preserve project edits."
             )
 
     for path, content in pending.items():
@@ -48,9 +66,32 @@ def _install(project: Path, agent: str) -> dict[str, object]:
 def agent_command(args: argparse.Namespace) -> None:
     """Print instructions by default. Only explicit installation writes files."""
     if args.install is None:
-        instructions = _SKILL.joinpath("SKILL.md").read_text(encoding="utf-8")
+        guides = _guides()
+        if args.guide is None:
+            source = _SKILL.joinpath("SKILL.md")
+        elif args.guide in guides:
+            source = guides[args.guide]
+        else:
+            raise ValueError(
+                f"Unknown guide {args.guide!r}. Choose from {', '.join(sorted(guides))}"
+            )
+        instructions = source.read_text(encoding="utf-8")
         if args.json:
-            print(json.dumps({"skill": _NAME, "instructions": instructions}))
+            details = (
+                {"guides": sorted(guides)}
+                if args.guide is None
+                else {"guide": args.guide}
+            )
+            print(
+                json.dumps(
+                    {
+                        "skill": _NAME,
+                        "version": version("effode"),
+                        "instructions": instructions,
+                        **details,
+                    }
+                )
+            )
         else:
             print(instructions, end="")
         return

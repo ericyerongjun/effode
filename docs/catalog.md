@@ -6,6 +6,8 @@
 
 `effode catalog list` and `effode catalog show ID` read the installed inventory offline. Every catalog command accepts `--json`. Use `effode agent` to read the same workflow that coding agents can install in a research project.
 
+For agent discovery, start with `effode catalog list --brief --json` and narrow the search with any of the filters below. The response contains the matching `count` and an ordered `entries` list. Each entry includes `id`, `name`, `kind`, `downloadable` and `adapter_installed`. Use `effode catalog show ID --json` for the shortlisted resources before recommending a protocol or downloading files.
+
 | Command | Purpose |
 | --- | --- |
 | `effode catalog list [--kind dataset\|baseline] [--topic TAG] [--search TEXT] [--downloadable]` | Filter by exact topic, all search words, kind, or direct retrieval. The JSON response includes each entry's details. |
@@ -38,7 +40,7 @@ For project-local discovery, use `effode agent --install codex --project DIRECTO
 
 Choose a resource by what your experiment needs to observe. Recorded conversations can answer questions about the next action. To measure whether the action solved a task, many benchmarks also need the resulting environment state.
 
-Browse the upstream data, scoring code, and methods below without cloning them. **Listing a project does not imply an effode integration.** See [available components](../README.md#available-today) for executable support. The linked projects retain their own terms.
+Browse the upstream data, scoring code, and methods below without cloning them. **Listing a project does not imply an effode integration.** See [available components](index.md) for executable support. The linked projects retain their own terms.
 
 ## Work with recorded data
 

@@ -29,6 +29,11 @@ def configure(parser: argparse.ArgumentParser) -> None:
     listing.add_argument(
         "--markdown", action="store_true", help="Render the browsable resource index."
     )
+    listing.add_argument(
+        "--brief",
+        action="store_true",
+        help="With --json, list matches by ID, name, kind, download access and installed adapter support. Use show ID for details.",
+    )
     show = commands.add_parser(
         "show",
         help="Inspect sources, terms, suggested paths and adapter availability offline.",
@@ -132,6 +137,10 @@ def execute(args: argparse.Namespace) -> None:
 
     result: dict[str, Any]
     if args.action == "list":
+        if args.brief and (not args.json or args.markdown):
+            raise ValueError(
+                "--brief requires --json and cannot be combined with --markdown"
+            )
         entries = catalog.list_entries(
             kind=args.kind,
             topic=args.topic,
@@ -139,7 +148,12 @@ def execute(args: argparse.Namespace) -> None:
             search=args.search,
             downloadable=args.downloadable,
         )
-        if args.json:
+        if args.brief:
+            rows = [catalog._brief(item) for item in entries]
+            print(
+                json.dumps({"count": len(rows), "entries": rows}, separators=(",", ":"))
+            )
+        elif args.json:
             print(
                 json.dumps({"entries": [catalog.describe(item.id) for item in entries]})
             )

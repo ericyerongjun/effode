@@ -1,6 +1,6 @@
 # Development roadmap
 
-The test for a new component is whether it removes recurring work from a researcher’s next experiment. The [README](../README.md) lists what works today. The [workflow](workflow.md) explains how the proposed components fit together.
+The test for a new component is whether it removes recurring work from a researcher’s next experiment. The [guide index](index.md) lists what works today. The [workflow](workflow.md) explains how the proposed components fit together.
 
 The [local experiment workflow](experiments.md) now connects a Python callable, an executable, or saved predictions to scoring and reporting. [Data readers](data.md) support Hub revisions, local files, and archives. [ToolACE](toolace.md) is the first task extraction.
 
