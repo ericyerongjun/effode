@@ -45,9 +45,22 @@ def _parser() -> argparse.ArgumentParser:
         help="Allow reading the local Zotero personal library.",
     )
     mcp.add_argument(
+        "--protect-datasets",
+        action="append",
+        default=[],
+        metavar="DIR",
+        help="Keep this dataset tree read-only in addition to current storage settings.",
+    )
+    setup = mcp.add_mutually_exclusive_group()
+    setup.add_argument(
         "--print-config",
         choices=("codex", "json"),
         help="Print client configuration and exit without starting the server.",
+    )
+    setup.add_argument(
+        "--install-codex",
+        metavar="PROJECT",
+        help="Register effode in this project's .codex/config.toml and exit.",
     )
     _catalog_cli.configure(
         commands.add_parser(
@@ -272,7 +285,13 @@ def main(argv: Sequence[str] | None = None) -> int:
         if args.command == "mcp":
             from ._mcp import serve
 
-            serve(args.workspace, zotero=args.zotero, config=args.print_config)
+            serve(
+                args.workspace,
+                zotero=args.zotero,
+                config=args.print_config,
+                project=args.install_codex,
+                protected=args.protect_datasets,
+            )
         elif args.command == "catalog":
             _catalog_cli.execute(args)
         elif args.command == "agent":

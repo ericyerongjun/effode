@@ -19,15 +19,23 @@ Omit `,figures` if you already have plots or only need tables. On Windows, creat
 
 ## 2. Connect one client
 
-Run the command for your client in the environment you just installed. **Add `--zotero` only if you want access to your personal library** and have completed the [Zotero setup](#zotero-desktop). The configuration commands print the exact interpreter and folder paths. They leave existing settings untouched. Keep machine-specific settings private.
+Run the command for your client in the environment you just installed. **Add `--zotero` only if you want access to your personal library** and have completed the [Zotero setup](#zotero-desktop). Keep machine-specific paths and settings private.
 
 ### Codex
 
+From the root of your research project, register the server for that project. Skip this step if you already ran it from the README.
+
 ```sh
-effode mcp --workspace "$HOME/effode-papers" --print-config codex
+effode mcp --workspace "$HOME/effode-papers" --install-codex .
 ```
 
-Merge the printed table into `.codex/config.toml` in your trusted research project. Replace an existing `[mcp_servers.effode]` table if present. Start a new session. See [Codex MCP configuration](https://developers.openai.com/codex/mcp/).
+This appends the missing `[mcp_servers.effode]` table to `.codex/config.toml`. It preserves unrelated settings and stops if an existing effode registration differs. It leaves trust decisions, approval policies and global settings alone. Codex loads project configuration in trusted projects. Open a fresh session there and check `/mcp` in the CLI. The optional [research skill](../README.md#use-a-coding-agent) can be invoked with `$effode-research`.
+
+**Upgrading or reviewing first?** Run `effode mcp --workspace "$HOME/effode-papers" --print-config codex`. Include `--zotero` if appropriate. Compare the printed settings with your existing table and merge the command, arguments and environment names. Keep local tool filters and approval settings. Earlier configurations may omit storage protections. Restart the session after changes.
+
+**Choose which tools Codex sees.** Set `enabled_tools` inside the server table to a list of the tool names below. For catalog access alone, use `enabled_tools = ["search_catalog", "describe_resource"]`. Entries in `disabled_tools` take precedence. These filters apply to this MCP server. Other client capabilities, including shell access, have their own permissions.
+
+The [Codex MCP guide](https://developers.openai.com/codex/mcp/) covers client settings. The official [CLI implementation](https://github.com/openai/codex/blob/main/codex-rs/cli/src/mcp_cmd.rs) registers `codex mcp add` globally. Effode uses the project file so different projects can share different folders.
 
 ### Claude Code
 
@@ -50,6 +58,8 @@ In Claude Desktop, open Settings → Developer → Edit Config. Merge the printe
 ## 3. Verify the connection
 
 Ask the client to call `list_files` without arguments, then `search_catalog` with topic `data-agent`. An empty folder is fine. You should see the local catalog without downloading a dataset. If the server is missing, check the client’s MCP status and regenerate the configuration after moving the environment or folder. Running `effode mcp --workspace DIR` directly waits for protocol messages.
+
+If you restricted the tool list, choose an enabled tool for this check. Both `read_pdf` and `read_text` accept a zero-based character offset and a `limit` of 1 to 16,000 characters per call. If a client truncates a result, retry the same offset with a smaller limit before following `next_offset`.
 
 ## Zotero Desktop
 
@@ -82,5 +92,7 @@ Word inspection covers main body paragraphs and tables. PowerPoint inspection co
 ## File access and removal
 
 Use relative paths and new output names under existing folders. The tools reject parent traversal, hidden path components, symbolic links and existing output names. They honor the [read-only dataset setting](storage.md) available to the server process. The workspace limits effode file operations. Other tools in the client can have separate permissions. Use trusted folders and isolate untrusted files before parsing. Copies can retain metadata, embedded objects and external links.
+
+Codex [filters the environment passed to local servers](https://github.com/openai/codex/blob/main/codex-rs/rmcp-client/src/utils.rs). Generated Codex settings forward the variables that locate effode’s dataset policy. Desktop clients may start without shell exports. When you generate a configuration, effode records any active read-only dataset root as an absolute `--protect-datasets` argument. The server protects that tree **and** the read-only tree in its runtime settings. Repeat the flag for additional roots. For a manually registered command, include the flag yourself. Regenerate settings when protected locations change and use filesystem permissions for enforcement across applications.
 
 To disconnect, remove the server entry from the client and restart it. Remove `--zotero` to keep file tools alone. Disable Zotero’s local API separately if other applications no longer need it. Your originals and saved drafts remain in place.

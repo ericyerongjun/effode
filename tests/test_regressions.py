@@ -4,7 +4,7 @@ import asyncio
 import importlib.util
 import json
 import os
-import sys
+import tomllib
 
 import pytest
 
@@ -18,7 +18,7 @@ from effode.reporting import Measurement, export_report
 from effode.toolace import first_turns
 
 
-def test_mcp_cannot_read_outside_the_shared_folder_or_replace_a_draft(tmp_path):
+def test_mcp_preserves_workspace_and_dataset_boundaries(tmp_path, monkeypatch):
     pytest.importorskip("mcp")
     from mcp import ClientSession, StdioServerParameters
     from mcp.client.stdio import stdio_client
@@ -28,10 +28,19 @@ def test_mcp_cannot_read_outside_the_shared_folder_or_replace_a_draft(tmp_path):
     (tmp_path / "private.md").write_text("unpublished", encoding="utf-8")
     draft = folder / "paper.md"
     draft.write_text("original", encoding="utf-8")
-    server = StdioServerParameters(
-        command=sys.executable,
-        args=["-m", "effode", "mcp", "--workspace", str(folder)],
+    protected = folder / "inputs"
+    protected.mkdir()
+    # A desktop client may launch the server without the setup shell's policy.
+    monkeypatch.setenv("EFFODE_DATASETS_DIR", str(protected))
+    monkeypatch.setenv("EFFODE_DATASETS_READ_ONLY", "true")
+    assert (
+        main(["mcp", "--workspace", str(folder), "--install-codex", str(tmp_path)]) == 0
     )
+    config = (tmp_path / ".codex/config.toml").read_text(encoding="utf-8")
+    settings = tomllib.loads(config)["mcp_servers"]["effode"]
+    monkeypatch.delenv("EFFODE_DATASETS_DIR")
+    monkeypatch.delenv("EFFODE_DATASETS_READ_ONLY")
+    server = StdioServerParameters(command=settings["command"], args=settings["args"])
 
     async def check():
         async with stdio_client(server) as streams, ClientSession(*streams) as client:
@@ -44,10 +53,14 @@ def test_mcp_cannot_read_outside_the_shared_folder_or_replace_a_draft(tmp_path):
             overwrite = await client.call_tool(
                 "write_draft", {"output": "paper.md", "text": "changed"}
             )
-            assert outside.isError and overwrite.isError
+            dataset = await client.call_tool(
+                "write_draft", {"output": "inputs/new.md", "text": "changed"}
+            )
+            assert outside.isError and overwrite.isError and dataset.isError
 
     asyncio.run(check())
     assert draft.read_text(encoding="utf-8") == "original"
+    assert not (protected / "new.md").exists()
 
 
 def test_failed_analysis_cleans_only_its_own_scratch(tmp_path):

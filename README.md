@@ -51,7 +51,16 @@ For paper and slide work, install both document and plotting support in one step
 python -m pip install "effode[mcp,figures] @ git+https://github.com/ericyerongjun/effode.git"
 ```
 
-Then [connect your MCP client](docs/mcp.md). Choose a dedicated folder for papers and outputs. Zotero access is opt-in. Edits go to new files.
+For **Codex**, run these commands from your research project. Choose a dedicated folder for papers and outputs.
+
+```sh
+mkdir -p "$HOME/effode-papers"
+effode mcp --workspace "$HOME/effode-papers" --install-codex .
+```
+
+Open a new session in the trusted project. Check `/mcp` in the Codex CLI and ask Codex to list the shared files using effode. This registers tools in the project’s `.codex/config.toml`. The research skill is optional. Edits go to new files.
+
+See the [MCP guide](docs/mcp.md) for **Claude**, **Zotero**, tool selection and upgrading an existing registration. Zotero access requires an explicit `--zotero` flag.
 
 ## Available today
 

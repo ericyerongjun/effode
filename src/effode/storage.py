@@ -220,10 +220,13 @@ class Storage:
 
 
 def _check_writable_root(path: Path, store: Storage) -> None:
-    if not store.datasets_read_only:
-        return
+    if store.datasets_read_only:
+        _check_outside_datasets(path, store.datasets)
+
+
+def _check_outside_datasets(path: Path, datasets: Path) -> None:
     resolved = path.resolve()
-    datasets = store.datasets.resolve()
+    datasets = datasets.resolve()
     # On case-insensitive volumes, differently spelled paths may identify one mount.
     if resolved.is_relative_to(datasets) or (
         datasets.exists()
