@@ -16,7 +16,7 @@ from ._baselines import BASELINES
 from ._catalog_entry import Entry as Entry
 from ._datasets import DATASETS
 from ._remote import RemoteFile, download, inventory
-from .storage import Storage
+from .storage import Storage, _check_writable_root
 
 _ENTRIES = sorted((*DATASETS, *BASELINES), key=lambda item: (item.kind, item.id))
 _RECEIPT = ".effode-source.json"
@@ -178,21 +178,6 @@ def plan(
     if not files:
         raise ValueError(f"No files available in {resource_id}")
     return Plan(entry, destination, tuple(files), selected)
-
-
-def _check_writable_root(path: Path, store: Storage) -> None:
-    if not store.datasets_read_only:
-        return
-    resolved = path.resolve()
-    datasets = store.datasets.resolve()
-    # On case-insensitive volumes, differently spelled paths may identify one mount.
-    if resolved.is_relative_to(datasets) or (
-        datasets.exists()
-        and any(
-            p.exists() and p.samefile(datasets) for p in (resolved, *resolved.parents)
-        )
-    ):
-        raise ValueError("Choose an output outside the read-only dataset root")
 
 
 def _retrieve(selection: Plan, store: Storage, max_bytes: int | None) -> Path:

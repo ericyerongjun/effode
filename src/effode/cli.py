@@ -35,6 +35,20 @@ def _parser() -> argparse.ArgumentParser:
         "--version", action="version", version=f"effode {version('effode')}"
     )
     commands = parser.add_subparsers(dest="command", required=True)
+    mcp = commands.add_parser(
+        "mcp", help="Connect an MCP client to a local research folder (mcp extra)."
+    )
+    mcp.add_argument("--workspace", required=True, help="Existing folder to share.")
+    mcp.add_argument(
+        "--zotero",
+        action="store_true",
+        help="Allow reading the local Zotero personal library.",
+    )
+    mcp.add_argument(
+        "--print-config",
+        choices=("codex", "json"),
+        help="Print client configuration and exit without starting the server.",
+    )
     _catalog_cli.configure(
         commands.add_parser(
             "catalog",
@@ -255,7 +269,11 @@ def main(argv: Sequence[str] | None = None) -> int:
     """Return 0 on success or 1 for invalid input. argparse uses 2 for usage errors."""
     args = _parser().parse_args(argv)
     try:
-        if args.command == "catalog":
+        if args.command == "mcp":
+            from ._mcp import serve
+
+            serve(args.workspace, zotero=args.zotero, config=args.print_config)
+        elif args.command == "catalog":
             _catalog_cli.execute(args)
         elif args.command == "agent":
             agent_command(args)
@@ -299,7 +317,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         message = str(exc)
         print(
             json.dumps({"error": message})
-            if args.json
+            if getattr(args, "json", False)
             else f"effode: {_display(message)}",
             file=sys.stderr,
         )

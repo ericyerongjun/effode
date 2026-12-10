@@ -217,3 +217,18 @@ class Storage:
             datasets_read_only=readonly,
             _sources=(*sources.items(), ("datasets_read_only", origin)),
         )
+
+
+def _check_writable_root(path: Path, store: Storage) -> None:
+    if not store.datasets_read_only:
+        return
+    resolved = path.resolve()
+    datasets = store.datasets.resolve()
+    # On case-insensitive volumes, differently spelled paths may identify one mount.
+    if resolved.is_relative_to(datasets) or (
+        datasets.exists()
+        and any(
+            p.exists() and p.samefile(datasets) for p in (resolved, *resolved.parents)
+        )
+    ):
+        raise ValueError("Choose an output outside the read-only dataset root")

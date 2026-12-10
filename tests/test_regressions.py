@@ -1,8 +1,10 @@
 """Shared regressions for failures that affect research results or user files."""
 
+import asyncio
 import importlib.util
 import json
 import os
+import sys
 
 import pytest
 
@@ -14,6 +16,38 @@ from effode.evaluation import compare_success
 from effode.recipes import inspect_recipe
 from effode.reporting import Measurement, export_report
 from effode.toolace import first_turns
+
+
+def test_mcp_cannot_read_outside_the_shared_folder_or_replace_a_draft(tmp_path):
+    pytest.importorskip("mcp")
+    from mcp import ClientSession, StdioServerParameters
+    from mcp.client.stdio import stdio_client
+
+    folder = tmp_path / "shared"
+    folder.mkdir()
+    (tmp_path / "private.md").write_text("unpublished", encoding="utf-8")
+    draft = folder / "paper.md"
+    draft.write_text("original", encoding="utf-8")
+    server = StdioServerParameters(
+        command=sys.executable,
+        args=["-m", "effode", "mcp", "--workspace", str(folder)],
+    )
+
+    async def check():
+        async with stdio_client(server) as streams, ClientSession(*streams) as client:
+            await client.initialize()
+            tools = await client.list_tools()
+            assert not any(t.name.startswith("zotero_") for t in tools.tools)
+            read = await client.call_tool("read_text", {"path": "paper.md"})
+            assert read.structuredContent["text"] == "original"
+            outside = await client.call_tool("read_text", {"path": "../private.md"})
+            overwrite = await client.call_tool(
+                "write_draft", {"output": "paper.md", "text": "changed"}
+            )
+            assert outside.isError and overwrite.isError
+
+    asyncio.run(check())
+    assert draft.read_text(encoding="utf-8") == "original"
 
 
 def test_failed_analysis_cleans_only_its_own_scratch(tmp_path):

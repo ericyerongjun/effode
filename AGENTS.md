@@ -18,6 +18,7 @@ Help the researcher spend their time on the proposed idea and its implementation
 
 ## Support the full research workflow
 
+- For papers and slides, consult the [MCP guide](docs/mcp.md). Use the researcher's chosen folder and client. Enable Zotero only when requested. Keep originals, verify citations and measurements, and review rendered drafts. Report any pages or features you could not verify.
 - Start at the stage the researcher needs. An ordinary method, measurement, or figure request needs no prior paper, baseline, or recipe. Preserve existing code and outputs when they suffice.
 - Separate decisions about the hypothesis, controls, and interpretation from mechanical preparation, execution, analysis, and formatting. Automate the latter. Make consequential scientific assumptions visible.
 - Generate paper figures, tables, and engineering summaries from one validated set of measurements. Preserve units, source identifiers, exclusions, interval definitions, and displayed precision. Never infer missing measurements or statistical significance. Check rendered outputs before delivery.

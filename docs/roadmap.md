@@ -4,6 +4,8 @@ The test for a new component is whether it removes recurring work from a researc
 
 The [local experiment workflow](experiments.md) now connects a Python callable, an executable, or saved predictions to scoring and reporting. [Data readers](data.md) support Hub revisions, local files, and archives. [ToolACE](toolace.md) is the first task extraction.
 
+The optional [MCP server](mcp.md) connects paper reading, local Zotero records, measured results and editable Word and PowerPoint drafts. Scientific interpretation and verification still need researcher review.
+
 ## Next milestones
 
 1. **Extend official evaluation.** Build on [BFCL file exchange](bfcl.md) with isolated evaluator workers. Check each additional category and parser against upstream evidence before claiming support.
