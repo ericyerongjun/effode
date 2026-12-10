@@ -46,7 +46,7 @@ def test_background_trials_isolate_scratch_failures_and_claims(
         test -z "$EFFODE_PRIVATE_SENTINEL"
         test ! -e /var/run/docker.sock
         test ! -e /sys/class/net/eth0
-        grep -q ' / ro,' /proc/mounts
+        awk '$2 == "/" && $4 ~ /^ro,/ { found=1 } END { exit !found }' /proc/mounts
         mkdir /tmp/trial
         sleep 1
         sed 's/"input"/"prediction"/' > /tmp/trial/output
@@ -63,7 +63,7 @@ def test_background_trials_isolate_scratch_failures_and_claims(
                 "source": "regression",
                 "tasks": label,
                 "image": image,
-                "command": ["/bin/sh", "-ec", command],
+                "command": ["/bin/sh", "-exc", command],
                 "metric": "exact_match",
             }
         )
@@ -90,6 +90,10 @@ def test_background_trials_isolate_scratch_failures_and_claims(
         time.sleep(0.2)
         result = cli("status", root)
 
+    for row in result["trials"]:
+        if row["state"] != "completed":
+            log = Path(row["directory"]) / "stderr.log"
+            print(row, log.read_text(encoding="utf-8") if log.exists() else "")
     assert result["state"] == "failed", result
     original, adapted, failed = result["trials"]
     assert [row["state"] for row in result["trials"]] == [
