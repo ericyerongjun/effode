@@ -9,6 +9,12 @@ Start from the researcher's question, existing code and saved outputs. Keep thei
 
 Use the project's interpreter across commands. If the shell loses activation, run its Python directly with `-m effode`. Check exit status before consuming output. Prefer `--json` where offered. If local instructions appear stale, check the installed version and command help before changing dependencies.
 
+## Choose storage once per project and machine
+
+At setup, or before the first download or run if setup was skipped, follow `effode agent --guide storage`. Check the project's private `.effode/storage.local.md` and any choices already supplied. If undecided, show the paths from `effode paths --json` and ask one question covering current paths, one parent or individual directories, including read-only datasets. Wait for the choice before downloading or running. Offline discovery can continue.
+
+In later sessions, read the note before storage work, apply its settings to each process and verify effective paths. Revisit only changed or unusable settings. Keep machine paths out of Git.
+
 ## Read only what the task needs
 
 Run `effode agent --guide NAME` for the relevant installed guide. These work offline. Follow a guide link by its filename stem. Use `index` for installation, extras or an unfamiliar workflow.

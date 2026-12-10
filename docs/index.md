@@ -40,6 +40,8 @@ If you use both clients, run both commands. Open a new session in that project i
 
 If an upgrade leaves a differing local skill, the installer stops to preserve edits. Compare the project's skill with `python -m effode agent` and merge the relevant changes. When local notes and the package disagree about an interface, check the installed command's `--help` and guide. If `--guide` is unavailable, check the selected interpreter and project pin before upgrading.
 
+During setup follow the [storage guide](storage.md#first-setup-with-codex-or-claude-code). Show the effective directories, ask for any unresolved choice in one message and reuse the verified decision across sessions.
+
 ## Optional components
 
 The base package covers catalog retrieval, local experiments, table task adapters and LaTeX export.
