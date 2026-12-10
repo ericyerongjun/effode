@@ -39,7 +39,7 @@ python -m pytest
 python -m build
 ```
 
-Run `python -m pytest` for the shared offline suite. The development group includes plotting dependencies. CI runs the suite against installed wheels on Linux, macOS, and Windows, including one build with plotting enabled.
+Run `python -m pytest` for the shared offline suite. The development group includes plotting dependencies. CI runs the suite against installed wheels on Linux, macOS, and Windows, including one Linux build with plotting, MCP and a real offline Docker worker. To run the isolation regression locally, set `EFFODE_TEST_IMAGE` to the installed Alpine reference pinned in CI. The test starts disposable containers on the selected local engine.
 
 ## Working agreement
 

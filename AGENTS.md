@@ -7,7 +7,8 @@ Help researchers spend their time on the proposed method. Keep their implementat
 - Codex and Claude Code share the [research skill](src/effode/skills/effode-research/SKILL.md). If already loaded, use it directly. Otherwise `python -m effode agent --json` returns the installed instructions, version and guide names. Use the project's interpreter.
 - Read just the relevant [guide](docs/index.md) with `effode agent --guide NAME`. Check local help for exact flags. A roadmap entry or linked paper alone establishes no executable support.
 - For downstream setup, use `effode agent --install codex` or `effode agent --install claude` in the research project. Preserve local instructions. Add [MCP](docs/mcp.md) only for workflows that need it. Use the selected folder and client. Enable Zotero only on request.
-- Follow the [storage guide](docs/storage.md) at setup. Show current directories and ask once about unresolved choices. Reuse the private project decision across sessions and verify effective paths before writes.
+- For research setup, conduct the [planning interview](docs/workflow.md) in the active coding agent. Include [storage choices](docs/storage.md). Wait for the researcher's explicit approval of the plan before scaffolding, acquiring research assets or running experiments. Reuse approved decisions privately and verify paths before writes.
+- Ask separately about [background baselines](docs/baselines.md). Show the capacity available after reserving resources for the researcher's work. Stay within the approved limits, report exceptions and continue independent work. Revisit only affected decisions when the plan changes.
 
 ## Run only the work the question needs
 

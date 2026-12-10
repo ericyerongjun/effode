@@ -8,6 +8,8 @@ Resolution reads the selected configuration without creating directories, probin
 
 ## First setup with Codex or Claude Code
 
+Include this choice in the [planning interview](workflow.md). Confirm the resulting paths in the plan before using them for experiments.
+
 1. Check the researcher's instructions, existing project settings and any private storage decision for this machine. Run `effode paths --json` in the actual execution environment. Show the five resolved directories and whether datasets are read-only. On a remote server, use the server's paths.
 2. If the choice is still open, ask once. **Would you like to keep these locations, put everything under one parent folder, or change specific directories?** Invite partial overrides and any read-only dataset requirement in the same message. Let the researcher reply with just “keep”, one path or the settings they want to change. Do not ask separately about each directory. If they defer, continue work that needs no storage decision.
 3. For one parent, set `EFFODE_HOME`. Its five subdirectories are named `datasets`, `cache`, `results`, `intermediates` and `tmp`. For individual choices, use the variables below. Preserve unspecified settings and existing read-only protections. Check for higher-priority overrides and shared mounts before redirecting anything. A new destination never implies permission to move or delete existing files.

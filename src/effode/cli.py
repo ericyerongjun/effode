@@ -12,10 +12,10 @@ from importlib.metadata import version
 from itertools import islice
 from zipfile import BadZipFile
 
-from . import _catalog_cli
+from . import _batch_cli, _catalog_cli
 from ._agent import agent_command
 from .data import read_records
-from .experiment import Scorer, Task, evaluate, exact_match, predict, prepare
+from .experiment import Task, _scorer, evaluate, predict, prepare
 from .storage import Storage
 
 _ROOTS = ("datasets", "cache", "results", "intermediates", "tmp")
@@ -35,6 +35,11 @@ def _parser() -> argparse.ArgumentParser:
         "--version", action="version", version=f"effode {version('effode')}"
     )
     commands = parser.add_subparsers(dest="command", required=True)
+    _batch_cli.configure(
+        commands.add_parser(
+            "baseline", help="Plan and supervise isolated background trials (JSON)."
+        )
+    )
     mcp = commands.add_parser(
         "mcp", help="Connect an MCP client to a local research folder (mcp extra)."
     )
@@ -208,16 +213,9 @@ def _tasks(args: argparse.Namespace) -> Iterator[Task]:
 
 
 def _evaluate(args: argparse.Namespace) -> None:
-    from .data_agent import dabench, databench
-
-    scorers: dict[str, Scorer] = {
-        "exact_match": exact_match,
-        "dabench": dabench.question_correct,
-        "databench": databench.question_correct,
-    }
     result = evaluate(
         args.directory,
-        scorers[args.metric],
+        _scorer(args.metric),
         label=args.label,
         predictions=args.predictions,
         scores=args.scores,
@@ -289,7 +287,12 @@ def main(argv: Sequence[str] | None = None) -> int:
     """Return 0 on success or 1 for invalid input. argparse uses 2 for usage errors."""
     args = _parser().parse_args(argv)
     try:
-        if args.command == "mcp":
+        if args.command == "baseline":
+            try:
+                _batch_cli.execute(args)
+            except RuntimeError as exc:
+                raise ValueError(str(exc)) from exc
+        elif args.command == "mcp":
             from ._mcp import serve
 
             serve(

@@ -6,6 +6,8 @@ This optional workflow helps researchers investigate prior work or prepare a bas
 
 **Proposed protocol.** [Common recipe](baseline-recipe.md)
 
+The [baseline runner](baselines.md) can already execute prepared offline prediction trials, score supported outputs and compare an original measurement with a stated numerical tolerance. The researcher and agent still establish protocol compatibility, audit the implementation and interpret the evidence.
+
 The reproduction engine should be a client of effode’s normal pipeline. Every method uses the same source resolver, dataset manifests, execution workers, trial accounting, storage, and evaluation interfaces. A paper reader prepares inputs to these components. It cannot certify its own reconstruction.
 
 ## 1. Preserve the original experiment

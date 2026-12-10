@@ -9,6 +9,16 @@ Start from the researcher's question, existing code and saved outputs. Keep thei
 
 Use the project's interpreter across commands. If the shell loses activation, run its Python directly with `-m effode`. Check exit status before consuming output. Prefer `--json` where offered. If local instructions appear stale, check the installed version and command help before changing dependencies.
 
+## Agree on the work in this conversation
+
+At setup or before scaffolding, follow `effode agent --guide workflow`. Interview the researcher in the current terminal, IDE or desktop chat. Resolve the scientific choices, files to create, storage, execution limits and deliverables. Show recommendations and trade-offs. Present one concrete plan for explicit approval before writing the scaffold, fetching research assets or launching runs. The researcher may approve a subset. Keep deferred work pending.
+
+Read any private project plan (`.effode/plan.local.md` by default) when resuming. Check what remains authorized. Implement agreed details without asking again. Return changed decisions to the researcher. For a narrow request, use the scope already given and clarify only relevant gaps.
+
+Ask separately whether to check published claims, adapt baselines to the new task, or both, and whether they may run in the background. Follow `effode agent --guide baselines` for supported runs. Present the exact jobs, resource plan, foreground reserve and limits. Pass `--approved` only after the researcher approves that plan. Keep independent research moving. Record each run and report findings separately.
+
+Respect the client's sandbox and tool permissions throughout. Stage approved dependencies separately. Use a fresh offline worker for each baseline and score outside it. Never grant daemon access, weaken isolation or substitute a host command for a blocked worker. If launch is unavailable, hand the plan to an authorized operator through the researcher and mark it pending.
+
 ## Choose storage once per project and machine
 
 At setup, or before the first download or run if setup was skipped, follow `effode agent --guide storage`. Check the project's private `.effode/storage.local.md` and any choices already supplied. If undecided, show the paths from `effode paths --json` and ask one question covering current paths, one parent or individual directories, including read-only datasets. Wait for the choice before downloading or running. Offline discovery can continue.
@@ -21,12 +31,14 @@ Run `effode agent --guide NAME` for the relevant installed guide. These work off
 
 | Need | Guide |
 | --- | --- |
+| Agree on a project plan | `workflow` |
 | Find or retrieve data and baseline code | `catalog` |
 | Choose storage or read local, ZIP and Hub records | `storage`, `data` |
 | Prepare tasks, run a method or rescore by ID | `experiments` |
 | Table agents, tool calls or recorded conversations | `data-agent`, `bfcl`, `toolace` |
 | Paired outcomes, tables or figures | `evaluation`, `reporting` |
 | Verify a published claim | `reproduction`, `baseline-recipe` |
+| Plan and run isolated baselines | `baselines` |
 | PDF, Zotero, manuscripts or slides | `mcp` |
 
 ## Act on evidence

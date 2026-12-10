@@ -8,6 +8,8 @@ The proposed workflow accepts a paper or a catalog method, resolves dependencies
 
 ## Available now
 
+For execution, the [baseline runner](baselines.md) accepts a separate batch declaration with prepared tasks, pinned local environments and explicit limits. Translate a reviewed method into this interface only when it preserves the intended protocol.
+
 Use `effode recipe validate FILE` or `effode.recipes.inspect_recipe(path)`. Both check the declaration and return the method ID, version, and origin. Pass `--json` for structured CLI output. The Python result is a frozen `RecipeInfo`. Effode never opens, downloads, or runs the referenced source during validation.
 
 Use a regular UTF-8 JSON file up to 4 MiB. Invalid declarations raise `ValueError` and filesystem failures raise `OSError`.

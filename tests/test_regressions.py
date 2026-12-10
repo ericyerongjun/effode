@@ -4,7 +4,9 @@ import asyncio
 import importlib.util
 import json
 import os
+import time
 import tomllib
+from pathlib import Path
 
 import pytest
 
@@ -16,6 +18,94 @@ from effode.evaluation import compare_success
 from effode.recipes import inspect_recipe
 from effode.reporting import Measurement, export_report
 from effode.toolace import first_turns
+
+
+@pytest.mark.skipif(
+    not os.getenv("EFFODE_TEST_IMAGE"), reason="needs local Alpine image"
+)
+def test_background_trials_isolate_scratch_failures_and_claims(
+    tmp_path, monkeypatch, capsys
+):
+    image = os.environ["EFFODE_TEST_IMAGE"]
+    for key in list(os.environ):
+        if key.startswith("EFFODE_"):
+            monkeypatch.delenv(key)
+    profile = tmp_path / "storage.toml"
+    profile.write_text('[paths]\nhome = "."\n', encoding="utf-8")
+    monkeypatch.setenv("EFFODE_CONFIG", str(profile))
+
+    def cli(*args):
+        code = main(["baseline", *args])
+        out, err = capsys.readouterr()
+        assert code == 0, err
+        return json.loads(out)
+
+    # Each worker must be able to create the same private directory exclusively.
+    monkeypatch.setenv("EFFODE_PRIVATE_SENTINEL", "host-only")
+    command = """test "$(id -u)" = 65534
+        test -z "$EFFODE_PRIVATE_SENTINEL"
+        test ! -e /var/run/docker.sock
+        test ! -e /sys/class/net/eth0
+        grep -q ' / ro,' /proc/mounts
+        mkdir /tmp/trial
+        sleep 1
+        sed 's/"input"/"prediction"/' > /tmp/trial/output
+        cat /tmp/trial/output"""
+    target = {"citation": "Table 1", "value": 1, "tolerance": 0}
+    trials = []
+    for label in ("original", "adapted", "failed"):
+        reference = "other" if label == "adapted" else "answer"
+        prepare([Task("1", "answer", reference)], output=tmp_path / label)
+        trials.append(
+            {
+                "label": label,
+                "protocol": "original" if label == "original" else "adapted",
+                "source": "regression",
+                "tasks": label,
+                "image": image,
+                "command": ["/bin/sh", "-ec", command],
+                "metric": "exact_match",
+            }
+        )
+    trials[0]["target"] = target
+    # A process can fail even after writing a valid, complete prediction stream.
+    trials[2]["command"][-1] += "\necho failed >&2\nexit 7"
+    batch = {
+        "job": {"cpus": 0.25, "memory_mib": 64, "disk_mib": 1},
+        "reserve": {"cpus": 0.25, "memory_mib": 64, "disk_mib": 1},
+        "max_parallel": 2,
+        "timeout_seconds": 30,
+        "trials": trials,
+    }
+    path = tmp_path / "batch.json"
+    path.write_text(json.dumps(batch), encoding="utf-8")
+    root = cli("plan", str(path))["directory"]
+    assert cli("status", root)["state"] == "awaiting_approval"
+    result = cli("start", root, "--approved")
+    deadline = time.monotonic() + 90
+    while result["state"] == "running":
+        if time.monotonic() >= deadline:
+            cli("cancel", root)
+            pytest.fail(f"Baseline supervisor stalled: {result}")
+        time.sleep(0.2)
+        result = cli("status", root)
+
+    assert result["state"] == "failed", result
+    original, adapted, failed = result["trials"]
+    assert [row["state"] for row in result["trials"]] == [
+        "completed",
+        "completed",
+        "failed",
+    ], result
+    assert max(original["started"], adapted["started"]) < min(
+        original["finished"], adapted["finished"]
+    )
+    assert original["published"] == target and original["within_tolerance"]
+    assert adapted["value"] == 0 and "published" not in adapted
+    folder = Path(failed["directory"])
+    assert "failed" in (folder / "stderr.log").read_text(encoding="utf-8")
+    assert (folder / "predictions.partial.jsonl").stat().st_size > 0
+    assert not (folder / "predictions.jsonl").exists()
 
 
 def test_mcp_preserves_workspace_and_dataset_boundaries(tmp_path, monkeypatch):

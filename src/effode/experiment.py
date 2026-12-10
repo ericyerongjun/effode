@@ -204,6 +204,17 @@ def exact_match(prediction: str, reference: str) -> bool:
     return prediction == reference
 
 
+def _scorer(metric: str) -> Scorer:
+    from .data_agent import dabench, databench
+
+    scorers: dict[str, Scorer] = {
+        "exact_match": exact_match,
+        "dabench": dabench.question_correct,
+        "databench": databench.question_correct,
+    }
+    return scorers[metric]
+
+
 def evaluate(
     directory: str | Path,
     scorer: Scorer = exact_match,

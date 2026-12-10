@@ -6,6 +6,8 @@ The [local experiment workflow](experiments.md) now connects a Python callable, 
 
 The optional [MCP server](mcp.md) connects paper reading, local Zotero records, measured results and editable Word and PowerPoint drafts. Scientific interpretation and verification still need researcher review.
 
+The [baseline runner](baselines.md) schedules approved offline prediction trials on one Linux or macOS host. It needs prepared inputs and installed Linux images. Distributed scheduling, automatic environment construction and general paper verification remain open.
+
 ## Next milestones
 
 1. **Extend official evaluation.** Build on [BFCL file exchange](bfcl.md) with isolated evaluator workers. Check each additional category and parser against upstream evidence before claiming support.

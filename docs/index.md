@@ -4,6 +4,7 @@ Use `effode agent --guide NAME` offline for the next decision. The linked guide 
 
 | Starting point | Guide | Action |
 | --- | --- | --- |
+| Project setup | [workflow](workflow.md) | Agree on the scaffold, protocol, storage and execution permissions in the coding agent. |
 | Research question | [catalog](catalog.md) | Narrow `effode catalog list --brief --json` with `--search` or `--topic`. Check linked baselines, size and access before retrieval. |
 | A large workload | [storage](storage.md) | Run `effode paths --json`. Use `EFFODE_HOME` for one volume or choose individual directories. Check third-party caches separately. |
 | Local, ZIP or Hub records | [data](data.md) | Read records, filter the selection and preserve source IDs. |
@@ -13,6 +14,7 @@ Use `effode agent --guide NAME` offline for the next decision. The linked guide 
 | Measured results | [reporting](reporting.md) | Use `effode report` for a LaTeX table, optional plots and a manifest. Preserve units and interval definitions. |
 | Papers or slides | [mcp](mcp.md) | Connect a chosen folder, read sources and save new drafts. Enable Zotero only on request. |
 | A published claim | [baseline-recipe](baseline-recipe.md), [reproduction](reproduction.md) | Validate the declaration, inspect the release and test the claim separately. |
+| Background comparisons | [baselines](baselines.md) | Check capacity, reserve resources for foreground work and plan isolated runs. |
 
 See [roadmap](roadmap.md) for planned capabilities.
 
@@ -40,7 +42,7 @@ If you use both clients, run both commands. Open a new session in that project i
 
 If an upgrade leaves a differing local skill, the installer stops to preserve edits. Compare the project's skill with `python -m effode agent` and merge the relevant changes. When local notes and the package disagree about an interface, check the installed command's `--help` and guide. If `--guide` is unavailable, check the selected interpreter and project pin before upgrading.
 
-During setup follow the [storage guide](storage.md#first-setup-with-codex-or-claude-code). Show the effective directories, ask for any unresolved choice in one message and reuse the verified decision across sessions.
+During setup follow the [planning interview](workflow.md), including [storage](storage.md#first-setup-with-codex-or-claude-code). The coding agent asks the questions in the current conversation. Effode commands remain scriptable. Installing the skill alone does not start an interview or a run.
 
 ## Optional components
 

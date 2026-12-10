@@ -81,4 +81,10 @@ jobs:
           for guide in docs/*.md; do
             effode agent --guide "$(basename "$guide" .md)" | diff -u "$guide" -
           done
+      - name: Prepare the offline baseline regression
+        if: matrix.os == 'ubuntu-latest' && matrix.python == '3.11'
+        run: |
+          image=alpine:3.24@sha256:f59abe656b692d901e184be3445e084786602108599d2a51d229c0f5a48c71bf
+          docker pull "$image"
+          echo "EFFODE_TEST_IMAGE=$image" >> "$GITHUB_ENV"
       - run: python -m pytest
