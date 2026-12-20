@@ -42,6 +42,7 @@ Run `effode agent --guide NAME` for the relevant installed guide. These work off
 | Plan and run isolated baselines | `baselines` |
 | PDF, Zotero, manuscripts or slides | `mcp` |
 | Find papers or keep a private vault | `papers` |
+| Open the localhost bench for one project | `ui` |
 
 ## Act on evidence
 

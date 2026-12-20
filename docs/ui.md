@@ -1,0 +1,31 @@
+# Open a project bench in the browser
+
+Use `effode ui` when you want the same paper, brainstorm, and verification tools without a coding agent. The interface listens on the local machine only. It calls the same Python APIs as the CLI.
+
+## Bind a project first
+
+A named project keeps one private vault per research topic. The record and vault live under storage, not in the research Git checkout.
+
+```sh
+effode project init retrieval --root . --json
+effode papers --project retrieval path --json
+effode ui --project retrieval
+```
+
+`effode project init` records the existing research directory. It does not create or edit files there. The project vault must stay outside that directory. Open the printed `http://127.0.0.1:8765` address. Stop the server with Ctrl+C.
+
+`--project` and `--vault` cannot be combined. Without `--project`, `effode papers` still uses the [default vault](papers.md).
+
+## What the bench does
+
+- Discover arXiv papers and add a hit to the project vault
+- Search the vault and save a private note
+- Structure a brainstorm without calling a model
+- Check two expressions locally
+- Show the resolved storage paths
+
+The bench does not run experiments, fetch catalog files, or replace the [planning interview](workflow.md). Experiment isolation stays with the [baseline runner](baselines.md).
+
+## Limits
+
+The server refuses any bind address other than loopback. Mutations require `application/json` and a loopback `Host`. A foreign `Origin` is rejected. `effode ui --config PROFILE` uses that storage profile for vault writes and `/api/paths`. The bench has no login because it is not published. Do not forward the port. Model review stays on the CLI, and only when `DEEPSEEK_API_KEY` is set.

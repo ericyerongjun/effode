@@ -1,0 +1,266 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>effode bench</title>
+  <style>
+    :root {
+      --ink: #1c2421;
+      --paper: #e7efe8;
+      --sheet: #f4f7f2;
+      --rule: #c4622d;
+      --moss: #2f5d45;
+      --line: #c5d1c8;
+      --muted: #5c6b63;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      color: var(--ink);
+      background:
+        linear-gradient(90deg, transparent 0 46px, var(--rule) 46px 49px, transparent 49px),
+        var(--paper);
+      font: 16px/1.45 "Avenir Next", "Segoe UI", sans-serif;
+    }
+    header, main { max-width: 1080px; margin: 0 auto; padding: 28px 28px 28px 72px; }
+    header { padding-bottom: 0; }
+    h1 {
+      margin: 0;
+      font: 600 42px/1.05 Palatino, "Palatino Linotype", "Book Antiqua", serif;
+      letter-spacing: -0.03em;
+    }
+    .stamp {
+      display: inline-block;
+      margin-bottom: 10px;
+      color: var(--rule);
+      letter-spacing: 0.16em;
+      text-transform: uppercase;
+      font-size: 12px;
+    }
+    nav { display: flex; gap: 8px; margin: 22px 0 8px; flex-wrap: wrap; }
+    nav button, button.action {
+      border: 1px solid var(--moss);
+      background: transparent;
+      color: var(--moss);
+      padding: 8px 12px;
+      font: inherit;
+      cursor: pointer;
+    }
+    nav button[aria-current="page"], button.action {
+      background: var(--moss);
+      color: var(--sheet);
+    }
+    section { display: none; background: var(--sheet); border: 1px solid var(--line); padding: 18px; }
+    section.active { display: block; }
+    label { display: block; margin: 12px 0 4px; color: var(--muted); font-size: 13px; }
+    input, textarea, select {
+      width: 100%;
+      border: 1px solid var(--line);
+      background: white;
+      color: var(--ink);
+      padding: 8px;
+      font: inherit;
+    }
+    textarea { min-height: 88px; }
+    .row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+    article { border-top: 1px solid var(--line); padding: 12px 0; }
+    article h2 { margin: 0 0 4px; font: 600 22px/1.2 Palatino, "Palatino Linotype", serif; }
+    .meta, .status { color: var(--muted); font-size: 13px; }
+    pre {
+      white-space: pre-wrap;
+      background: #eef3ee;
+      padding: 12px;
+      overflow: auto;
+    }
+    @media (max-width: 720px) {
+      header, main { padding-left: 28px; }
+      body { background: var(--paper); }
+      .row { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="stamp">Private research bench</div>
+    <h1 id="project-name">effode</h1>
+    <p class="meta" id="project-meta">Loading the project vault.</p>
+    <nav>
+      <button type="button" data-panel="papers" aria-current="page">Papers</button>
+      <button type="button" data-panel="brainstorm">Brainstorm</button>
+      <button type="button" data-panel="verify">Verify</button>
+      <button type="button" data-panel="storage">Storage</button>
+    </nav>
+  </header>
+  <main>
+    <section id="papers" class="active">
+      <div class="row">
+        <div>
+          <label for="query">Search arXiv or the vault</label>
+          <input id="query" placeholder="retrieval memory">
+        </div>
+        <div>
+          <label for="arxiv">Add by arXiv ID or DOI</label>
+          <input id="arxiv" placeholder="1706.03762">
+        </div>
+      </div>
+      <p>
+        <button class="action" type="button" id="discover">Discover</button>
+        <button class="action" type="button" id="add">Add to vault</button>
+        <button class="action" type="button" id="search-vault">Search vault</button>
+      </p>
+      <p class="status" id="paper-status"></p>
+      <div id="paper-list"></div>
+    </section>
+    <section id="brainstorm">
+      <label for="question">Research question</label>
+      <textarea id="question" placeholder="How should we ablate the retrieval step?"></textarea>
+      <p><button class="action" type="button" id="run-brainstorm">Structure the discussion</button></p>
+      <pre id="brainstorm-out"></pre>
+    </section>
+    <section id="verify">
+      <div class="row">
+        <div>
+          <label for="left">Left expression</label>
+          <input id="left" value="1/2">
+        </div>
+        <div>
+          <label for="right">Right expression</label>
+          <input id="right" value="0.5">
+        </div>
+      </div>
+      <p><button class="action" type="button" id="run-verify">Check locally</button></p>
+      <pre id="verify-out"></pre>
+    </section>
+    <section id="storage">
+      <pre id="storage-out"></pre>
+    </section>
+  </main>
+  <script>
+    const status = (text) => { document.getElementById("paper-status").textContent = text; };
+    async function api(path, options) {
+      const response = await fetch(path, options);
+      const payload = await response.json();
+      if (!response.ok) throw new Error(payload.error || response.statusText);
+      return payload;
+    }
+    function showPapers(papers) {
+      const root = document.getElementById("paper-list");
+      root.innerHTML = "";
+      if (!papers.length) {
+        root.innerHTML = "<p class='meta'>No papers in this view.</p>";
+        return;
+      }
+      for (const paper of papers) {
+        const article = document.createElement("article");
+        const title = document.createElement("h2");
+        title.textContent = paper.title || "Untitled";
+        const meta = document.createElement("p");
+        meta.className = "meta";
+        meta.textContent = [paper.arxiv_id, paper.doi, paper.year].filter(Boolean).join(" · ");
+        const abstract = document.createElement("p");
+        abstract.textContent = paper.abstract || paper.explanation || "";
+        article.append(title, meta, abstract);
+        if (paper.id) {
+          const note = document.createElement("button");
+          note.type = "button";
+          note.textContent = "Add note";
+          note.addEventListener("click", async () => {
+            const content = prompt("Private note");
+            if (!content) return;
+            await api("/api/papers/note", {
+              method: "POST",
+              headers: {"Content-Type": "application/json"},
+              body: JSON.stringify({paper_id: paper.id, content}),
+            });
+            status("Note saved in the project vault.");
+          });
+          article.append(note);
+        } else if (paper.arxiv_id) {
+          const add = document.createElement("button");
+          add.type = "button";
+          add.textContent = "Add to vault";
+          add.addEventListener("click", async () => {
+            await api("/api/papers/add", {
+              method: "POST",
+              headers: {"Content-Type": "application/json"},
+              body: JSON.stringify({arxiv: paper.arxiv_id}),
+            });
+            await refreshVault();
+          });
+          article.append(add);
+        }
+        root.append(article);
+      }
+    }
+    async function refreshVault() {
+      const payload = await api("/api/papers");
+      showPapers(payload.papers || []);
+      status(payload.vault);
+    }
+    document.querySelectorAll("nav button").forEach((button) => {
+      button.addEventListener("click", async () => {
+        document.querySelectorAll("nav button").forEach((item) => item.removeAttribute("aria-current"));
+        button.setAttribute("aria-current", "page");
+        document.querySelectorAll("section").forEach((section) => section.classList.remove("active"));
+        document.getElementById(button.dataset.panel).classList.add("active");
+        if (button.dataset.panel === "storage") {
+          document.getElementById("storage-out").textContent = JSON.stringify(await api("/api/paths"), null, 2);
+        }
+      });
+    });
+    document.getElementById("discover").addEventListener("click", async () => {
+      status("Searching arXiv.");
+      const payload = await api("/api/papers/discover", {
+        method: "POST",
+        headers: {"Content-Type": "application/json"},
+        body: JSON.stringify({query: document.getElementById("query").value, max_results: 8}),
+      });
+      showPapers(payload.papers || []);
+      status((payload.papers || []).length + " arXiv hits.");
+    });
+    document.getElementById("search-vault").addEventListener("click", async () => {
+      const query = document.getElementById("query").value.trim();
+      const payload = await api("/api/papers?q=" + encodeURIComponent(query));
+      showPapers(payload.papers || []);
+    });
+    document.getElementById("add").addEventListener("click", async () => {
+      const value = document.getElementById("arxiv").value.trim();
+      const body = {ref: value};
+      status("Adding paper.");
+      await api("/api/papers/add", {
+        method: "POST",
+        headers: {"Content-Type": "application/json"},
+        body: JSON.stringify(body),
+      });
+      await refreshVault();
+    });
+    document.getElementById("run-brainstorm").addEventListener("click", async () => {
+      const payload = await api("/api/brainstorm", {
+        method: "POST",
+        headers: {"Content-Type": "application/json"},
+        body: JSON.stringify({question: document.getElementById("question").value}),
+      });
+      document.getElementById("brainstorm-out").textContent = JSON.stringify(payload, null, 2);
+    });
+    document.getElementById("run-verify").addEventListener("click", async () => {
+      const payload = await api("/api/verify", {
+        method: "POST",
+        headers: {"Content-Type": "application/json"},
+        body: JSON.stringify({
+          left: document.getElementById("left").value,
+          right: document.getElementById("right").value,
+        }),
+      });
+      document.getElementById("verify-out").textContent = JSON.stringify(payload, null, 2);
+    });
+    api("/api/project").then(async (project) => {
+      document.getElementById("project-name").textContent = project.name;
+      document.getElementById("project-meta").textContent = project.vault;
+      await refreshVault();
+    }).catch((error) => {
+      document.getElementById("project-meta").textContent = error.message;
+    });
+  </script>
+</body>
+</html>

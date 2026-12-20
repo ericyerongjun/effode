@@ -515,6 +515,107 @@ def test_paper_vault_stays_private_and_search_covers_notes(
     assert routed["title"] == "DOI Routed Paper"
 
 
+def test_project_vault_and_localhost_ui_stay_off_the_research_tree(
+    tmp_path, monkeypatch
+):
+    import threading
+    from urllib.error import HTTPError
+    from urllib.request import Request, urlopen
+
+    from effode._ui import classify_paper_ref, make_server
+    from effode.project import init_project
+    from effode.storage import Storage
+
+    for key in list(os.environ):
+        if key.startswith("EFFODE_"):
+            monkeypatch.delenv(key, raising=False)
+    home = tmp_path / "home"
+    research = tmp_path / "research"
+    research.mkdir()
+    monkeypatch.setenv("EFFODE_HOME", str(home))
+    project = init_project("retrieval", research)
+    assert project.vault.is_relative_to(home)
+    assert list(research.iterdir()) == []
+    nested = research / "storage"
+    monkeypatch.setenv("EFFODE_HOME", str(nested))
+    with pytest.raises(ValueError, match="outside the research directory"):
+        init_project("nested", research)
+    assert list(research.iterdir()) == []
+    monkeypatch.setenv("EFFODE_HOME", str(home))
+    assert classify_paper_ref("hep-th/9901001") == ("arxiv", "hep-th/9901001")
+    assert classify_paper_ref("https://arxiv.org/abs/1706.03762")[0] == "arxiv"
+    assert classify_paper_ref("10.1038/nature14539") == ("doi", "10.1038/nature14539")
+
+    server = make_server(project, port=0)
+    thread = threading.Thread(target=server.serve_forever, daemon=True)
+    thread.start()
+    try:
+        host, port = server.server_address[:2]
+        base = f"http://{host}:{port}"
+        page = urlopen(base + "/", timeout=5).read().decode()
+        assert "Private research bench" in page
+        listed = json.loads(urlopen(base + "/api/papers", timeout=5).read().decode())
+        assert listed["papers"] == []
+        checked = json.loads(
+            urlopen(
+                Request(
+                    base + "/api/verify",
+                    data=json.dumps({"left": "1/2", "right": "0.5"}).encode(),
+                    headers={"Content-Type": "application/json"},
+                    method="POST",
+                ),
+                timeout=5,
+            )
+            .read()
+            .decode()
+        )
+        assert checked["local"]["equivalent"] is True
+        blocked = Request(
+            base + "/api/papers/note",
+            data=json.dumps({"paper_id": 1, "content": "cross-site"}).encode(),
+            headers={
+                "Content-Type": "text/plain",
+                "Origin": "https://evil.example",
+            },
+            method="POST",
+        )
+        with pytest.raises(HTTPError) as rejected:
+            urlopen(blocked, timeout=5)
+        assert rejected.value.code == 400
+    finally:
+        server.shutdown()
+        server.server_close()
+        thread.join(timeout=5)
+
+    protected = Storage.from_config(
+        home=home, datasets=project.vault.parent, datasets_read_only=True
+    )
+    locked = make_server(project, port=0, storage=protected)
+    locked_thread = threading.Thread(target=locked.serve_forever, daemon=True)
+    locked_thread.start()
+    try:
+        host, port = locked.server_address[:2]
+        paths = json.loads(
+            urlopen(f"http://{host}:{port}/api/paths", timeout=5).read().decode()
+        )
+        assert paths["datasets_read_only"] is True
+        refused = Request(
+            f"http://{host}:{port}/api/papers/note",
+            data=json.dumps({"paper_id": 1, "content": "must not write"}).encode(),
+            headers={"Content-Type": "application/json"},
+            method="POST",
+        )
+        with pytest.raises(HTTPError) as blocked_write:
+            urlopen(refused, timeout=5)
+        assert blocked_write.value.code == 400
+    finally:
+        locked.shutdown()
+        locked.server_close()
+        locked_thread.join(timeout=5)
+    assert (project.vault / "vault.sqlite3").is_file()
+    assert list(research.iterdir()) == []
+
+
 def _cli(capsys, *args):
     assert main(list(args)) == 0
     out, err = capsys.readouterr()

@@ -79,6 +79,37 @@ def _parser() -> argparse.ArgumentParser:
             help="Discover papers and keep a private vault (JSON available).",
         )
     )
+    project = commands.add_parser(
+        "project",
+        help="Create or inspect a named research project and its private vault.",
+    )
+    project_commands = project.add_subparsers(dest="action", required=True)
+    created = project_commands.add_parser(
+        "init", help="Create a project record and vault outside the research tree."
+    )
+    created.add_argument("name", help="Lowercase project name.")
+    created.add_argument(
+        "--root",
+        default=".",
+        help="Existing research project directory. The command does not edit it.",
+    )
+    created.add_argument("--config", help="Read this storage profile.")
+    shown = project_commands.add_parser("show", help="Show one project record.")
+    shown.add_argument("name")
+    shown.add_argument("--config", help="Read this storage profile.")
+    listed = project_commands.add_parser("list", help="List project records.")
+    listed.add_argument("--config", help="Read this storage profile.")
+    for command in (created, shown, listed):
+        command.add_argument(
+            "--json", action="store_true", help="Print machine-readable output."
+        )
+    ui = commands.add_parser(
+        "ui",
+        help="Serve the localhost research interface for one project.",
+    )
+    ui.add_argument("--project", required=True, help="Named project to open.")
+    ui.add_argument("--port", type=int, default=8765, help="Loopback port.")
+    ui.add_argument("--config", help="Read this storage profile.")
     agent = commands.add_parser(
         "agent",
         help="Read the research skill, open one offline guide or install the skill.",
@@ -312,6 +343,26 @@ def _paths(args: argparse.Namespace) -> None:
             print(f"{name:20} {_display(value)}  [{_display(sources[name])}]")
 
 
+def _project(args: argparse.Namespace) -> None:
+    from .project import init_project, list_projects, load_project
+
+    if args.action == "list":
+        rows = [project.as_dict() for project in list_projects(config=args.config)]
+        if args.json:
+            print(json.dumps({"projects": rows}))
+        else:
+            print(
+                "\n".join(f"{row['name']}  {row['vault']}" for row in rows)
+                or "No projects."
+            )
+        return
+    if args.action == "init":
+        record = init_project(args.name, args.root, config=args.config).as_dict()
+    else:
+        record = load_project(args.name, config=args.config).as_dict()
+    print(json.dumps(record) if args.json else record["vault"])
+
+
 def _brainstorm(args: argparse.Namespace) -> None:
     from .brainstorm import brainstorm
 
@@ -415,6 +466,17 @@ def main(argv: Sequence[str] | None = None) -> int:
             _catalog_cli.execute(args)
         elif args.command == "papers":
             _papers_cli.execute(args)
+        elif args.command == "project":
+            _project(args)
+        elif args.command == "ui":
+            from ._ui import serve as serve_ui
+            from .project import load_project
+
+            serve_ui(
+                load_project(args.project, config=args.config),
+                port=args.port,
+                config=args.config,
+            )
         elif args.command == "agent":
             agent_command(args)
         elif args.command == "brainstorm":

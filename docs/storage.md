@@ -4,7 +4,7 @@ Run `effode paths` to inspect the effective locations and the source of each set
 
 Resolution reads the selected configuration without creating directories, probing write permissions, downloading files, or changing process settings. It does not relocate files or redirect third-party caches. Consumers must honor the returned policy when opening datasets.
 
-The [paper vault](papers.md) defaults to `$EFFODE_HOME/papers` when `EFFODE_HOME` is set, otherwise `results/papers`. Override it with `--vault` or `EFFODE_PAPERS_DIR`. [`prepare` and `run`](experiments.md) use the results root by default. They reject preparation inside a configured read-only dataset tree. [Hub streaming](data.md#hugging-face-hub) passes a directory under the cache root to Datasets. Choose explicit output paths and third-party caches outside protected mounts. Use filesystem permissions to enforce access across tools.
+The [paper vault](papers.md) defaults to `$EFFODE_HOME/papers` when `EFFODE_HOME` is set, otherwise `results/papers`. Override it with `--vault`, `--project`, or `EFFODE_PAPERS_DIR`. A named [project](ui.md) keeps its vault under `$EFFODE_HOME/projects/NAME/papers`, or `results/projects/NAME/papers`. [`prepare` and `run`](experiments.md) use the results root by default. They reject preparation inside a configured read-only dataset tree. [Hub streaming](data.md#hugging-face-hub) passes a directory under the cache root to Datasets. Choose explicit output paths and third-party caches outside protected mounts. Use filesystem permissions to enforce access across tools.
 
 ## First setup with Codex or Claude Code
 

@@ -17,6 +17,10 @@ from .papers import (
 
 def configure(parser: argparse.ArgumentParser) -> None:
     parser.add_argument("--vault", help="Explicit paper vault directory.")
+    parser.add_argument(
+        "--project",
+        help="Named project whose private vault should be used.",
+    )
     parser.add_argument("--config", help="Read this storage profile.")
     commands = parser.add_subparsers(dest="action", required=True)
     json_flag = argparse.ArgumentParser(add_help=False)
@@ -150,15 +154,16 @@ def configure(parser: argparse.ArgumentParser) -> None:
 
 
 def execute(args: argparse.Namespace) -> None:
+    vault_path = _vault_path(args)
     if args.action == "topics":
         _emit(args, {"topics": list(TOPICS)}, "\n".join(TOPICS))
         return
     if args.action == "path":
-        path = resolve_vault(args.vault, config=args.config)
+        path = resolve_vault(vault_path, config=args.config)
         _emit(args, {"vault": str(path)}, str(path))
         return
     if args.action == "discover":
-        vault = Vault.open(args.vault, config=args.config, create=False)
+        vault = Vault.open(vault_path, config=args.config, create=False)
         imported = vault.imported_arxiv_ids()
         if args.source == "huggingface":
             papers = discover_huggingface(args.date)
@@ -183,7 +188,7 @@ def execute(args: argparse.Namespace) -> None:
         return
 
     vault = Vault.open(
-        args.vault,
+        vault_path,
         config=args.config,
         create=args.action not in {"list", "search", "show"},
     )
@@ -264,6 +269,17 @@ def execute(args: argparse.Namespace) -> None:
     _emit(
         args, paper, ", ".join(tag["name"] for tag in paper["tags"]) or paper["title"]
     )
+
+
+def _vault_path(args: argparse.Namespace) -> str | None:
+    if args.project and args.vault:
+        raise ValueError("Use either --project or --vault")
+    if args.project:
+        from .project import load_project
+
+        return str(load_project(args.project, config=args.config).vault)
+    vault = args.vault
+    return None if vault is None else str(vault)
 
 
 def _emit(args: argparse.Namespace, payload: Any, text: str) -> None:
