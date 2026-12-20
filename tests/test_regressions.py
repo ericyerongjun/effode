@@ -382,6 +382,7 @@ def test_paper_vault_stays_private_and_search_covers_notes(
         if "arxiv.org/pdf/" in url:
             return b"%PDF-1.1\n1 0 obj<<>>endobj\ntrailer<<>>\n%%EOF\n"
         if "export.arxiv.org" in url:
+            assert "ti_abs" not in url
             return _ARXIV_FEED.encode()
         raise AssertionError(url)
 
@@ -424,6 +425,20 @@ def test_paper_vault_stays_private_and_search_covers_notes(
     )
     assert Path(uploaded["pdf_path"]).is_relative_to(vault)
     assert uploaded["title"]
+
+    stored_pdf = Path(added["pdf_path"])
+    original_pdf = stored_pdf.read_bytes()
+    cited = tmp_path / "commentary-1234.56789.pdf"
+    cited.write_bytes(b"%PDF-1.1\nDIFFERENT commentary\n%%EOF\n")
+    assert main(["papers", "add", "--pdf", str(cited), "--json"]) == 1
+    assert "already in the vault" in capsys.readouterr().err
+    assert stored_pdf.read_bytes() == original_pdf
+
+    protected = Storage.from_config(datasets=vault, datasets_read_only=True)
+    readonly = Vault.open(vault, storage=protected, create=False)
+    assert readonly.get(added["id"])["title"] == "Memory Augmented Agents"
+    with pytest.raises(ValueError, match="read-only"):
+        readonly.add_note(added["id"], "must not write")
 
     duplicate = main(["papers", "add", "--arxiv", "1234.56789", "--json"])
     err = capsys.readouterr().err

@@ -30,90 +30,133 @@ _ARXIV_ID = re.compile(
     r"(?P<id>(?:\d{4}\.\d{4,5}|[a-z-]+(?:\.[A-Z]{2})?/\d{7}))(?:v\d+)?",
     re.IGNORECASE,
 )
+_ARXIV_STAMP = re.compile(
+    r"arxiv:\s*(?P<id>(?:\d{4}\.\d{4,5}|[a-z-]+(?:\.[A-Z]{2})?/\d{7}))(?:v\d+)?",
+    re.IGNORECASE,
+)
+
+
+def _title_abs(phrase: str) -> str:
+    return f'(ti:"{phrase}" OR abs:"{phrase}")'
+
+
 _WORD = re.compile(r"\w+", re.UNICODE)
 _MAX_PDF_BYTES = 50 * 1024 * 1024
 _READ_STATUSES = frozenset({"unread", "reading", "read", "archived"})
 
 TOPICS: dict[str, str] = {
-    "Agent Memory": (
-        'ti_abs:"agent memory" OR ti_abs:"memory augmented agent" '
-        'OR ti_abs:"memory-augmented"'
+    "Agent Memory": " OR ".join(
+        _title_abs(term)
+        for term in ("agent memory", "memory augmented agent", "memory-augmented")
     ),
-    "Self-Evolving Agent": (
-        'ti_abs:"self-evolving" OR ti_abs:"self-improvement" '
-        'OR ti_abs:"self-refine" OR ti_abs:"autonomous agent improvement"'
+    "Self-Evolving Agent": " OR ".join(
+        _title_abs(term)
+        for term in (
+            "self-evolving",
+            "self-improvement",
+            "self-refine",
+            "autonomous agent improvement",
+        )
     ),
-    "RAG": (
-        'ti_abs:"retrieval augmented generation" OR '
-        'ti_abs:"retrieval-augmented generation" OR ti_abs:"RAG"'
+    "RAG": " OR ".join(
+        _title_abs(term)
+        for term in (
+            "retrieval augmented generation",
+            "retrieval-augmented generation",
+            "RAG",
+        )
     ),
-    "Multi-Agent Systems": (
-        'ti_abs:"multi-agent" OR ti_abs:"multiagent" OR ti_abs:"multi agent system"'
+    "Multi-Agent Systems": " OR ".join(
+        _title_abs(term) for term in ("multi-agent", "multiagent", "multi agent system")
     ),
-    "Transformers": 'ti_abs:"transformer" AND ti_abs:"attention" AND cat:cs.LG',
-    "Diffusion Models": (
-        'ti_abs:"diffusion model" OR ti_abs:"score matching" '
-        'OR ti_abs:"denoising diffusion"'
+    "Transformers": (
+        f"{_title_abs('transformer')} AND {_title_abs('attention')} AND cat:cs.LG"
     ),
-    "Mamba / SSM": (
-        'ti_abs:"mamba" OR ti_abs:"state space model" OR ti_abs:"selective state space"'
+    "Diffusion Models": " OR ".join(
+        _title_abs(term)
+        for term in ("diffusion model", "score matching", "denoising diffusion")
     ),
-    "KV Cache": (
-        'ti_abs:"kv cache" OR ti_abs:"key-value cache" OR ti_abs:"attention cache"'
+    "Mamba / SSM": " OR ".join(
+        _title_abs(term)
+        for term in ("mamba", "state space model", "selective state space")
     ),
-    "Model Acceleration": (
-        'ti_abs:"model compression" OR ti_abs:"quantization" OR ti_abs:"pruning" '
-        'OR ti_abs:"knowledge distillation" OR ti_abs:"inference acceleration"'
+    "KV Cache": " OR ".join(
+        _title_abs(term) for term in ("kv cache", "key-value cache", "attention cache")
     ),
-    "Graph Neural Networks": (
-        'ti_abs:"graph neural network" OR ti_abs:"GNN" OR ti_abs:"graph convolutional"'
+    "Model Acceleration": " OR ".join(
+        _title_abs(term)
+        for term in (
+            "model compression",
+            "quantization",
+            "pruning",
+            "knowledge distillation",
+            "inference acceleration",
+        )
     ),
-    "Reinforcement Learning": (
-        'ti_abs:"reinforcement learning" OR ti_abs:"policy gradient" OR ti_abs:"RLHF"'
+    "Graph Neural Networks": " OR ".join(
+        _title_abs(term)
+        for term in ("graph neural network", "GNN", "graph convolutional")
+    ),
+    "Reinforcement Learning": " OR ".join(
+        _title_abs(term)
+        for term in ("reinforcement learning", "policy gradient", "RLHF")
     ),
     "LLM Fine-Tuning": (
-        'ti_abs:"fine-tuning" AND ti_abs:"language model" OR ti_abs:"LoRA" '
-        'OR ti_abs:"instruction tuning" OR ti_abs:"PEFT"'
+        f"({_title_abs('fine-tuning')} AND {_title_abs('language model')}) OR "
+        + " OR ".join(
+            _title_abs(term) for term in ("LoRA", "instruction tuning", "PEFT")
+        )
     ),
-    "Convex Optimization": (
-        'ti_abs:"convex optimization" OR ti_abs:"convex programming"'
+    "Convex Optimization": " OR ".join(
+        _title_abs(term) for term in ("convex optimization", "convex programming")
     ),
     "High-Dimensional Statistics": (
-        'ti_abs:"high-dimensional" AND ti_abs:"statistics" '
-        'OR ti_abs:"high dimensional statistics"'
+        f"({_title_abs('high-dimensional')} AND {_title_abs('statistics')}) OR "
+        f"{_title_abs('high dimensional statistics')}"
     ),
-    "Probability Theory": (
-        'ti_abs:"probability theory" OR ti_abs:"stochastic process" '
-        'OR ti_abs:"martingale"'
+    "Probability Theory": " OR ".join(
+        _title_abs(term)
+        for term in ("probability theory", "stochastic process", "martingale")
     ),
-    "Linear Algebra": (
-        'ti_abs:"linear algebra" OR ti_abs:"matrix decomposition" OR ti_abs:"eigenvalue"'
+    "Linear Algebra": " OR ".join(
+        _title_abs(term)
+        for term in ("linear algebra", "matrix decomposition", "eigenvalue")
     ),
-    "Real Analysis": (
-        'ti_abs:"real analysis" OR ti_abs:"measure theory" '
-        'OR ti_abs:"functional analysis"'
+    "Real Analysis": " OR ".join(
+        _title_abs(term)
+        for term in ("real analysis", "measure theory", "functional analysis")
     ),
-    "Functional Analysis": (
-        'ti_abs:"functional analysis" OR ti_abs:"Banach space" OR ti_abs:"Hilbert space"'
+    "Functional Analysis": " OR ".join(
+        _title_abs(term)
+        for term in ("functional analysis", "Banach space", "Hilbert space")
     ),
-    "Mathematical Models": (
-        'ti_abs:"mathematical model" OR ti_abs:"mathematical modeling"'
+    "Mathematical Models": " OR ".join(
+        _title_abs(term) for term in ("mathematical model", "mathematical modeling")
     ),
-    "Numerical Methods": (
-        'ti_abs:"numerical method" OR ti_abs:"finite element" '
-        'OR ti_abs:"numerical analysis"'
+    "Numerical Methods": " OR ".join(
+        _title_abs(term)
+        for term in ("numerical method", "finite element", "numerical analysis")
     ),
-    "Computer Vision": (
-        'ti_abs:"computer vision" OR ti_abs:"image recognition" '
-        'OR ti_abs:"object detection" OR ti_abs:"semantic segmentation"'
+    "Computer Vision": " OR ".join(
+        _title_abs(term)
+        for term in (
+            "computer vision",
+            "image recognition",
+            "object detection",
+            "semantic segmentation",
+        )
     ),
-    "NLP": (
-        'ti_abs:"natural language processing" OR ti_abs:"text classification" '
-        'OR ti_abs:"named entity recognition"'
+    "NLP": " OR ".join(
+        _title_abs(term)
+        for term in (
+            "natural language processing",
+            "text classification",
+            "named entity recognition",
+        )
     ),
-    "Multimodal": (
-        'ti_abs:"multimodal" OR ti_abs:"vision language" '
-        'OR ti_abs:"vision-language model"'
+    "Multimodal": " OR ".join(
+        _title_abs(term)
+        for term in ("multimodal", "vision language", "vision-language model")
     ),
 }
 
@@ -197,7 +240,7 @@ def discover_arxiv(
         parts.append(" OR ".join(f"({TOPICS[topic]})" for topic in topics))
     custom = query.strip()
     if custom:
-        parts.append(f'ti_abs:"{custom.replace(chr(34), "")}"')
+        parts.append(_title_abs(custom.replace('"', "")))
     if not parts:
         raise ValueError("Provide at least one topic or a custom query")
     params = urlencode(
@@ -268,6 +311,7 @@ class Vault:
         self.storage = storage
         self.pdfs = root / "pdfs"
         self.database = root / "vault.sqlite3"
+        self.writable = True
 
     @classmethod
     def open(
@@ -281,16 +325,23 @@ class Vault:
         store = storage or Storage.from_config(config)
         root = resolve_vault(path, config=config, storage=store)
         vault = cls(root, store)
-        if create:
+        try:
             _check_writable_root(root, store)
+            vault.writable = True
+        except ValueError:
+            if create:
+                raise
+            vault.writable = False
+        if create:
             root.mkdir(parents=True, exist_ok=True)
             vault.pdfs.mkdir(exist_ok=True)
             vault._initialize()
-        elif vault.database.exists():
+        elif vault.database.exists() and vault.writable:
             vault._initialize()
         return vault
 
     def add_arxiv(self, arxiv_id: str, *, download: bool = True) -> dict[str, Any]:
+        self._require_writable()
         clean = normalize_arxiv_id(arxiv_id)
         existing = self._find(arxiv_id=clean)
         if existing:
@@ -303,6 +354,7 @@ class Vault:
         return self._enrich(paper["id"])
 
     def add_doi(self, doi: str, *, download: bool = True) -> dict[str, Any]:
+        self._require_writable()
         clean = doi.strip()
         if not clean:
             raise ValueError("Provide a DOI")
@@ -323,6 +375,7 @@ class Vault:
         return self._enrich(paper["id"])
 
     def add_pdf(self, path: _Path) -> dict[str, Any]:
+        self._require_writable()
         source = Path(path).expanduser().resolve()
         if not source.is_file() or source.suffix.lower() != ".pdf":
             raise ValueError("Choose an existing PDF file")
@@ -330,12 +383,13 @@ class Vault:
         if not data.startswith(b"%PDF-"):
             raise ValueError("The selected file is not a PDF")
         text, _pages = extract_pdf_text(source)
-        arxiv_id = _arxiv_from_text(source.stem) or _arxiv_from_text(text[:4000])
+        arxiv_id = _pdf_arxiv_id(source, text)
         if arxiv_id:
             existing = self._find(arxiv_id=arxiv_id)
             if existing:
-                self._store_pdf_bytes(existing["id"], data)
-                return self.get(existing["id"])
+                raise ValueError(
+                    f"Paper with arXiv ID {arxiv_id} is already in the vault"
+                )
             try:
                 meta = fetch_arxiv_metadata(arxiv_id)
             except ValueError:
@@ -409,6 +463,7 @@ class Vault:
             return self._paper(conn, row, detail=True)
 
     def update(self, paper_id: int, **fields: Any) -> dict[str, Any]:
+        self._require_writable()
         allowed = {
             "title",
             "read_status",
@@ -446,6 +501,7 @@ class Vault:
         highlight: str | None = None,
         page: int | None = None,
     ) -> dict[str, Any]:
+        self._require_writable()
         text = content.strip()
         if not text:
             raise ValueError("Note content cannot be empty")
@@ -467,6 +523,7 @@ class Vault:
     def create_collection(
         self, name: str, description: str | None = None
     ) -> dict[str, Any]:
+        self._require_writable()
         label = name.strip()
         if not label:
             raise ValueError("Collection name cannot be empty")
@@ -510,6 +567,7 @@ class Vault:
             return result
 
     def add_to_collection(self, collection_id: int, paper_id: int) -> dict[str, Any]:
+        self._require_writable()
         self.get(paper_id)
         self.get_collection(collection_id)
         with self._connect() as conn:
@@ -521,6 +579,7 @@ class Vault:
         return self.get_collection(collection_id)
 
     def categorize(self, paper_id: int) -> dict[str, Any]:
+        self._require_writable()
         paper = self.get(paper_id)
         tags = categorize_paper(str(paper["title"]), str(paper.get("abstract") or ""))
         with self._connect() as conn:
@@ -542,6 +601,7 @@ class Vault:
         return self.get(paper_id)
 
     def explain(self, paper_id: int) -> dict[str, Any]:
+        self._require_writable()
         paper = self.get(paper_id)
         text = explain_paper(
             str(paper["title"]),
@@ -565,6 +625,9 @@ class Vault:
                 "SELECT arxiv_id FROM papers WHERE arxiv_id IS NOT NULL"
             ).fetchall()
         return {str(row["arxiv_id"]) for row in rows}
+
+    def _require_writable(self) -> None:
+        _check_writable_root(self.root, self.storage)
 
     def _enrich(self, paper_id: int) -> dict[str, Any]:
         self.categorize(paper_id)
@@ -1077,6 +1140,19 @@ def _arxiv_from_text(text: str) -> str | None:
         return None
     try:
         return normalize_arxiv_id(match.group(0))
+    except ValueError:
+        return None
+
+
+def _pdf_arxiv_id(path: Path, text: str) -> str | None:
+    from_name = _arxiv_from_text(path.stem)
+    if from_name:
+        return from_name
+    stamp = _ARXIV_STAMP.search(text[:4000])
+    if stamp is None:
+        return None
+    try:
+        return normalize_arxiv_id(stamp.group("id"))
     except ValueError:
         return None
 
