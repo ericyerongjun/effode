@@ -613,6 +613,19 @@ def test_project_vault_and_localhost_ui_stay_off_the_research_tree(
         locked.server_close()
         locked_thread.join(timeout=5)
     assert (project.vault / "vault.sqlite3").is_file()
+    assert project.runs.is_dir()
+    planned = project.runs / "baseline-review"
+    planned.mkdir()
+    (planned / "plan.json").write_text(
+        json.dumps({"schema_version": 1, "directory": str(planned)}),
+        encoding="utf-8",
+    )
+    from effode.project import list_runs
+
+    runs = list_runs(project)
+    assert runs == [
+        {"directory": str(planned), "state": "awaiting_approval", "trials": []}
+    ]
     assert list(research.iterdir()) == []
 
 

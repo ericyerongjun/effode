@@ -22,6 +22,7 @@ class Project:
     name: str
     root: Path
     vault: Path
+    runs: Path
     record: Path
 
     def as_dict(self) -> dict[str, str]:
@@ -29,6 +30,7 @@ class Project:
             "name": self.name,
             "root": str(self.root),
             "vault": str(self.vault),
+            "runs": str(self.runs),
             "record": str(self.record),
         }
 
@@ -70,8 +72,10 @@ def init_project(
     from .papers import Vault
 
     Vault.open(vault, storage=store)
+    runs = folder / "runs"
+    runs.mkdir(exist_ok=True)
     record = folder / "project.json"
-    project = Project(clean, research, vault, record)
+    project = Project(clean, research, vault, runs, record)
     record.write_text(json.dumps(project.as_dict(), indent=2) + "\n", encoding="utf-8")
     return project
 
@@ -90,10 +94,12 @@ def load_project(
     payload = json.loads(record.read_text(encoding="utf-8"))
     if not isinstance(payload, dict):
         raise ValueError(f"Project record is not an object: {record}")
+    runs = Path(str(payload["runs"])) if payload.get("runs") else record.parent / "runs"
     return Project(
         clean,
         Path(str(payload["root"])),
         Path(str(payload["vault"])),
+        runs,
         record,
     )
 
@@ -108,6 +114,32 @@ def list_projects(
     found: list[Project] = []
     for record in sorted(root.glob("*/project.json")):
         found.append(load_project(record.parent.name, config=config, storage=storage))
+    return found
+
+
+def list_runs(project: Project) -> list[dict[str, Any]]:
+    """Return baseline run status for this project. Does not start a run."""
+    from . import _batch
+
+    if not project.runs.is_dir():
+        return []
+    found: list[dict[str, Any]] = []
+    for folder in sorted(project.runs.glob("baseline-*")):
+        if not (folder / "plan.json").is_file():
+            continue
+        status = _batch.status(folder)
+        trials = status.get("trials") or []
+        found.append(
+            {
+                "directory": str(folder),
+                "state": status.get("state"),
+                "trials": [
+                    {"label": row.get("label"), "state": row.get("state")}
+                    for row in trials
+                    if isinstance(row, dict)
+                ],
+            }
+        )
     return found
 
 

@@ -14,6 +14,10 @@ def configure(parser: argparse.ArgumentParser) -> None:
         "plan", help="Resolve a batch JSON file for human review."
     )
     plan.add_argument("file", type=Path)
+    plan.add_argument(
+        "--project",
+        help="Save the review under this named project's private runs directory.",
+    )
     for action, help_text in (
         ("start", "Launch a reviewed batch in the background."),
         ("status", "Inspect progress, measurements and failures."),
@@ -46,7 +50,12 @@ def execute(args: argparse.Namespace) -> None:
         store = Storage.from_config()
         result = {"results": str(store.results), **asdict(discover(store.results))}
     elif args.action == "plan":
-        result = _batch.prepare_plan(args.file.expanduser().resolve())
+        results = None
+        if args.project:
+            from .project import load_project
+
+            results = load_project(args.project).runs
+        result = _batch.prepare_plan(args.file.expanduser().resolve(), results=results)
     else:
         directory = args.directory.expanduser().resolve()
         if args.action == "start":

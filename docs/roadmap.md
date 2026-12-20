@@ -10,7 +10,7 @@ The [baseline runner](baselines.md) schedules approved offline prediction trials
 
 [Brainstorm and verify](brainstorm.md) structures a research discussion and runs small local checks. Optional DeepSeek review needs `DEEPSEEK_API_KEY`. These commands do not replace experiment execution or published-claim reproduction.
 
-The [paper vault](papers.md) discovers arXiv and Hugging Face papers and keeps metadata, PDFs, and notes in private storage. A named project keeps its own vault. The [localhost bench](ui.md) calls the same Python APIs as the CLI.
+The [paper vault](papers.md) discovers arXiv and Hugging Face papers and keeps metadata, PDFs, and notes in private storage. A named project keeps its own vault and baseline runs. The [localhost bench](ui.md) calls the same Python APIs as the CLI.
 
 ## Next milestones
 

@@ -22,7 +22,7 @@ All `effode baseline` commands return JSON. Keep batch files and run directories
 | --- | --- |
 | `resources` | Inspect the execution host and results volume without starting Docker or writing files. |
 | `schema` | Read the installed JSON Schema offline. Construct the batch from the researcher's decisions. |
-| `plan FILE` | Check local images, tasks and capacity. Save a new private review directory under the configured results root. Nothing runs or downloads. |
+| `plan FILE` | Check local images, tasks and capacity. Save a new private review directory under the configured results root, or under a named project's runs directory with `--project`. Nothing runs or downloads. |
 | `status DIRECTORY` | Before launch, show the review. After launch, inspect each trial and its evidence. |
 | `start DIRECTORY --approved` | After explicit authorization, recheck the plan, save the launch record and detach a local supervisor. Keep the returned directory for later sessions. |
 | `cancel DIRECTORY` | Request that queued trials stop and active workers be removed. Poll status until settled. Preserve completed evidence. |

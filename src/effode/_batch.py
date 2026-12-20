@@ -122,13 +122,14 @@ def _selection(trial: Record) -> Record:
     return {**selection, "files": stamps}
 
 
-def prepare_plan(path: Path) -> Record:
+def prepare_plan(path: Path, *, results: Path | None = None) -> Record:
     batch = _read(path)
     _validate(batch)
     store = Storage.from_config()
-    _check_writable_root(store.results, store)
+    destination = store.results if results is None else results
+    _check_writable_root(destination, store)
     socket = _container.local_socket()
-    capacity, plan = _measure(store.results, batch)
+    capacity, plan = _measure(destination, batch)
     images = {}
     selections = []
     for trial in batch["trials"]:
@@ -141,8 +142,8 @@ def prepare_plan(path: Path) -> Record:
             images[image] = _container.resolve_image(image)
         trial["image"] = images[image]
     batch["max_parallel"] = plan.parallel
-    store.results.mkdir(parents=True, exist_ok=True)
-    root = Path(tempfile.mkdtemp(prefix="baseline-", dir=store.results))
+    destination.mkdir(parents=True, exist_ok=True)
+    root = Path(tempfile.mkdtemp(prefix="baseline-", dir=destination))
     review = dict(
         schema_version=1,
         directory=str(root),

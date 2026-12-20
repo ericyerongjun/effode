@@ -89,6 +89,7 @@
       <button type="button" data-panel="papers" aria-current="page">Papers</button>
       <button type="button" data-panel="brainstorm">Brainstorm</button>
       <button type="button" data-panel="verify">Verify</button>
+      <button type="button" data-panel="runs">Runs</button>
       <button type="button" data-panel="storage">Storage</button>
     </nav>
   </header>
@@ -131,6 +132,10 @@
       </div>
       <p><button class="action" type="button" id="run-verify">Check locally</button></p>
       <pre id="verify-out"></pre>
+    </section>
+    <section id="runs">
+      <p class="meta">Baseline reviews and trials for this project. Launch stays on the CLI after approval.</p>
+      <div id="run-list"></div>
     </section>
     <section id="storage">
       <pre id="storage-out"></pre>
@@ -206,6 +211,30 @@
         document.getElementById(button.dataset.panel).classList.add("active");
         if (button.dataset.panel === "storage") {
           document.getElementById("storage-out").textContent = JSON.stringify(await api("/api/paths"), null, 2);
+        }
+        if (button.dataset.panel === "runs") {
+          const payload = await api("/api/runs");
+          const root = document.getElementById("run-list");
+          root.innerHTML = "";
+          if (!(payload.runs || []).length) {
+            root.innerHTML = "<p class='meta'>No baseline runs for this project.</p>";
+            return;
+          }
+          for (const run of payload.runs) {
+            const article = document.createElement("article");
+            const title = document.createElement("h2");
+            title.textContent = run.state || "unknown";
+            const meta = document.createElement("p");
+            meta.className = "meta";
+            meta.textContent = run.directory;
+            article.append(title, meta);
+            for (const trial of run.trials || []) {
+              const line = document.createElement("p");
+              line.textContent = (trial.label || "trial") + " · " + (trial.state || "");
+              article.append(line);
+            }
+            root.append(article);
+          }
         }
       });
     });

@@ -77,6 +77,11 @@ class _Handler(BaseHTTPRequestHandler):
             if parsed.path == "/api/project":
                 self._json(200, self.bound.as_dict())
                 return
+            if parsed.path == "/api/runs":
+                from .project import list_runs
+
+                self._json(200, {"runs": list_runs(self.bound)})
+                return
             if parsed.path == "/api/paths":
                 storage = self.bound_storage
                 self._json(
