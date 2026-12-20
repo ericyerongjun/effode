@@ -556,6 +556,10 @@ def test_project_vault_and_localhost_ui_stay_off_the_research_tree(
         assert "Private research bench" in page
         listed = json.loads(urlopen(base + "/api/papers", timeout=5).read().decode())
         assert listed["papers"] == []
+        catalog = json.loads(
+            urlopen(base + "/api/catalog?q=dabench", timeout=5).read().decode()
+        )
+        assert any(entry["id"] == "dabench" for entry in catalog["entries"])
         checked = json.loads(
             urlopen(
                 Request(

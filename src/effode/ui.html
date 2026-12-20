@@ -90,6 +90,7 @@
       <button type="button" data-panel="brainstorm">Brainstorm</button>
       <button type="button" data-panel="verify">Verify</button>
       <button type="button" data-panel="runs">Runs</button>
+      <button type="button" data-panel="catalog">Catalog</button>
       <button type="button" data-panel="storage">Storage</button>
     </nav>
   </header>
@@ -132,6 +133,12 @@
       </div>
       <p><button class="action" type="button" id="run-verify">Check locally</button></p>
       <pre id="verify-out"></pre>
+    </section>
+    <section id="catalog">
+      <label for="catalog-query">Search the installed catalog</label>
+      <input id="catalog-query" placeholder="data-agent">
+      <p><button class="action" type="button" id="search-catalog">Search catalog</button></p>
+      <div id="catalog-list"></div>
     </section>
     <section id="runs">
       <p class="meta">Prepared experiments and baseline trials for this project. Launch stays on the CLI after approval.</p>
@@ -263,6 +270,27 @@
         body: JSON.stringify(body),
       });
       await refreshVault();
+    });
+    document.getElementById("search-catalog").addEventListener("click", async () => {
+      const query = document.getElementById("catalog-query").value.trim();
+      const payload = await api("/api/catalog?q=" + encodeURIComponent(query));
+      const root = document.getElementById("catalog-list");
+      root.innerHTML = "";
+      for (const entry of payload.entries || []) {
+        const article = document.createElement("article");
+        const title = document.createElement("h2");
+        title.textContent = entry.name || entry.id;
+        const meta = document.createElement("p");
+        meta.className = "meta";
+        meta.textContent = [entry.id, entry.kind, (entry.topics || []).join(", ")].filter(Boolean).join(" · ");
+        const description = document.createElement("p");
+        description.textContent = entry.description || "";
+        article.append(title, meta, description);
+        root.append(article);
+      }
+      if (!(payload.entries || []).length) {
+        root.innerHTML = "<p class='meta'>No catalog entries matched.</p>";
+      }
     });
     document.getElementById("run-brainstorm").addEventListener("click", async () => {
       const payload = await api("/api/brainstorm", {

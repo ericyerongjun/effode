@@ -77,6 +77,15 @@ class _Handler(BaseHTTPRequestHandler):
             if parsed.path == "/api/project":
                 self._json(200, self.bound.as_dict())
                 return
+            if parsed.path == "/api/catalog":
+                from dataclasses import asdict
+
+                from .catalog import list_entries
+
+                query = parse_qs(parsed.query).get("q", [""])[0]
+                entries = [asdict(entry) for entry in list_entries(search=query)]
+                self._json(200, {"entries": entries, "count": len(entries)})
+                return
             if parsed.path == "/api/runs":
                 from .project import list_runs
 

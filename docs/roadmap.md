@@ -12,6 +12,18 @@ The [baseline runner](baselines.md) schedules approved offline prediction trials
 
 The [paper vault](papers.md) discovers arXiv and Hugging Face papers and keeps metadata, PDFs, and notes in private storage. A named project keeps its own vault, prepared experiments, and baseline runs. The [localhost bench](ui.md) calls the same Python APIs as the CLI.
 
+## Current architecture
+
+Effode is one package with two streams that call the same Python modules.
+
+- The coding-agent stream uses the CLI, the shared skill, and optional MCP.
+- The localhost bench serves one named project on loopback. It does not replace the planning interview or launch a baseline.
+- A named project keeps its paper vault, prepared experiments, and baseline runs in private storage outside the research Git checkout.
+- Ordinary experiments use `prepare`, `predict`, and `evaluate`. Isolated baseline trials still need an explicit approval before launch.
+- Paper discovery, brainstorming, and local verification work without `DEEPSEEK_API_KEY`. The base install still depends only on `jsonschema`.
+
+Catalog retrieval and report export remain CLI commands. The bench can search the installed catalog. `research-papers` and `matopt` stay separate repositories until those workflows are no longer needed as references.
+
 ## Next milestones
 
 1. **Extend official evaluation.** Build on [BFCL file exchange](bfcl.md) with isolated evaluator workers. Check each additional category and parser against upstream evidence before claiming support.
