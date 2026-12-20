@@ -23,8 +23,11 @@ effode ui --project retrieval
 - Structure a brainstorm without calling a model
 - Check two expressions locally
 - Show the resolved storage paths
+- Show baseline reviews and trial status saved for this project
 
-The bench does not run experiments, fetch catalog files, or replace the [planning interview](workflow.md). Experiment isolation stays with the [baseline runner](baselines.md).
+Plan a project run with `effode baseline plan FILE --project NAME`. The bench lists those runs. It does not start them. Launch still needs `effode baseline start DIRECTORY --approved` after the researcher reviews the plan.
+
+The bench does not fetch catalog files or replace the [planning interview](workflow.md). Experiment isolation stays with the [baseline runner](baselines.md).
 
 ## Limits
 
