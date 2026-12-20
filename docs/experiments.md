@@ -19,7 +19,7 @@ Construct `Task(id, input, reference=None)` from [records](data.md), or use [Too
 
 Filter or slice the iterable before preparation. The saved selection fixes the population for every method. Use `source` to record the dataset revision, split, filters, and sampling rule. Preserve method settings, environment, seeds, and scorer revision alongside the results. Effode cannot infer these from a callable.
 
-By default, preparation creates a private directory under the configured [results root](storage.md). Pass `output` for a specific new directory. A prepared selection contains three files.
+By default, preparation creates a private directory under the configured [results root](storage.md). Pass `output` for a specific new directory. `effode prepare FILE --project NAME` saves that directory under the named project's runs folder when `output` is omitted. A prepared selection contains three files.
 
 | File | Contents |
 | --- | --- |

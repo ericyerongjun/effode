@@ -124,22 +124,26 @@ def list_runs(project: Project) -> list[dict[str, Any]]:
     if not project.runs.is_dir():
         return []
     found: list[dict[str, Any]] = []
-    for folder in sorted(project.runs.glob("baseline-*")):
-        if not (folder / "plan.json").is_file():
-            continue
-        status = _batch.status(folder)
-        trials = status.get("trials") or []
-        found.append(
-            {
-                "directory": str(folder),
-                "state": status.get("state"),
-                "trials": [
-                    {"label": row.get("label"), "state": row.get("state")}
-                    for row in trials
-                    if isinstance(row, dict)
-                ],
-            }
-        )
+    for folder in sorted(project.runs.iterdir()):
+        if folder.name.startswith("baseline-") and (folder / "plan.json").is_file():
+            status = _batch.status(folder)
+            trials = status.get("trials") or []
+            found.append(
+                {
+                    "directory": str(folder),
+                    "state": status.get("state"),
+                    "trials": [
+                        {"label": row.get("label"), "state": row.get("state")}
+                        for row in trials
+                        if isinstance(row, dict)
+                    ],
+                }
+            )
+        elif folder.name.startswith("run-") and (folder / "tasks.json").is_file():
+            state = (
+                "predicted" if (folder / "predictions.jsonl").is_file() else "prepared"
+            )
+            found.append({"directory": str(folder), "state": state, "trials": []})
     return found
 
 

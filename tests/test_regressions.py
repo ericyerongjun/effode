@@ -622,9 +622,13 @@ def test_project_vault_and_localhost_ui_stay_off_the_research_tree(
     )
     from effode.project import list_runs
 
+    prepared = project.runs / "run-local"
+    prepared.mkdir()
+    (prepared / "tasks.json").write_text("{}", encoding="utf-8")
     runs = list_runs(project)
     assert runs == [
-        {"directory": str(planned), "state": "awaiting_approval", "trials": []}
+        {"directory": str(planned), "state": "awaiting_approval", "trials": []},
+        {"directory": str(prepared), "state": "prepared", "trials": []},
     ]
     assert list(research.iterdir()) == []
 
