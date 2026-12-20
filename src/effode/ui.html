@@ -462,7 +462,8 @@
     });
     document.getElementById("add").addEventListener("click", async () => {
       const value = document.getElementById("arxiv").value.trim();
-      const body = value.toLowerCase().endsWith(".pdf") ? {pdf: value} : {ref: value};
+      const remote = /^(https?:\/\/|arxiv:|10\.)/i.test(value);
+      const body = !remote && value.toLowerCase().endsWith(".pdf") ? {pdf: value} : {ref: value};
       status("Adding paper.");
       try {
         await post("/api/papers/add", body);

@@ -291,7 +291,13 @@ def _add_paper(vault: Vault, payload: dict[str, Any]) -> dict[str, Any]:
     if payload.get("doi"):
         return vault.add_doi(str(payload["doi"]))
     if payload.get("pdf"):
-        return vault.add_pdf(str(payload["pdf"]))
+        pdf = str(payload["pdf"]).strip()
+        if pdf.lower().startswith(("http://", "https://")):
+            kind, value = classify_paper_ref(pdf)
+            if kind == "arxiv":
+                return vault.add_arxiv(value)
+            return vault.add_doi(value)
+        return vault.add_pdf(pdf)
     raise ValueError("Provide an arXiv ID, a DOI, or a local PDF path")
 
 

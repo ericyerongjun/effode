@@ -574,6 +574,31 @@ def test_project_vault_and_localhost_ui_stay_off_the_research_tree(
         assert listed["papers"] == []
         local_pdf = tmp_path / "bench.pdf"
         local_pdf.write_bytes(b"%PDF-1.1\n1 0 obj<<>>endobj\ntrailer<<>>\n%%EOF\n")
+
+        def fake_fetch(url, **_kwargs):
+            if "export.arxiv.org" in url:
+                return _ARXIV_FEED.encode()
+            if "arxiv.org/pdf/" in url:
+                return b"%PDF-1.1\n1 0 obj<<>>endobj\ntrailer<<>>\n%%EOF\n"
+            raise AssertionError(url)
+
+        monkeypatch.setattr("effode.papers._fetch", fake_fetch)
+        remote = json.loads(
+            urlopen(
+                Request(
+                    base + "/api/papers/add",
+                    data=json.dumps(
+                        {"pdf": "https://arxiv.org/pdf/1234.56789.pdf"}
+                    ).encode(),
+                    headers={"Content-Type": "application/json"},
+                    method="POST",
+                ),
+                timeout=5,
+            )
+            .read()
+            .decode()
+        )
+        assert remote["arxiv_id"] == "1234.56789"
         added = json.loads(
             urlopen(
                 Request(
