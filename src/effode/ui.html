@@ -226,7 +226,7 @@
     });
     document.getElementById("add").addEventListener("click", async () => {
       const value = document.getElementById("arxiv").value.trim();
-      const body = value.includes("/") ? {doi: value} : {arxiv: value};
+      const body = {ref: value};
       status("Adding paper.");
       await api("/api/papers/add", {
         method: "POST",

@@ -12,7 +12,7 @@ effode papers --project retrieval path --json
 effode ui --project retrieval
 ```
 
-`effode project init` records the existing research directory. It does not create or edit files there. Open the printed `http://127.0.0.1:8765` address. Stop the server with Ctrl+C.
+`effode project init` records the existing research directory. It does not create or edit files there. The project vault must stay outside that directory. Open the printed `http://127.0.0.1:8765` address. Stop the server with Ctrl+C.
 
 `--project` and `--vault` cannot be combined. Without `--project`, `effode papers` still uses the [default vault](papers.md).
 
@@ -28,4 +28,4 @@ The bench does not run experiments, fetch catalog files, or replace the [plannin
 
 ## Limits
 
-The server refuses any bind address other than loopback. It has no login because it is not published. Do not forward the port. Model review stays on the CLI, and only when `DEEPSEEK_API_KEY` is set.
+The server refuses any bind address other than loopback. Mutations require `application/json` and a loopback `Host`. A foreign `Origin` is rejected. `effode ui --config PROFILE` uses that storage profile for vault writes and `/api/paths`. The bench has no login because it is not published. Do not forward the port. Model review stays on the CLI, and only when `DEEPSEEK_API_KEY` is set.

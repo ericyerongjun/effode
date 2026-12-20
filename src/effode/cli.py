@@ -472,7 +472,11 @@ def main(argv: Sequence[str] | None = None) -> int:
             from ._ui import serve as serve_ui
             from .project import load_project
 
-            serve_ui(load_project(args.project, config=args.config), port=args.port)
+            serve_ui(
+                load_project(args.project, config=args.config),
+                port=args.port,
+                config=args.config,
+            )
         elif args.command == "agent":
             agent_command(args)
         elif args.command == "brainstorm":

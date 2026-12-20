@@ -18,11 +18,17 @@ from .verify import verify_idea
 _LOOPBACK = frozenset({"127.0.0.1", "localhost", "::1"})
 
 
-def serve(project: Project, *, host: str = "127.0.0.1", port: int = 8765) -> None:
+def serve(
+    project: Project,
+    *,
+    host: str = "127.0.0.1",
+    port: int = 8765,
+    config: str | None = None,
+) -> None:
     """Serve the research interface on a loopback address until interrupted."""
     if host not in _LOOPBACK:
         raise ValueError("The research interface binds only to a loopback address")
-    server = make_server(project, host=host, port=port)
+    server = make_server(project, host=host, port=port, config=config)
     print(f"http://{host}:{server.server_address[1]}", flush=True)
     try:
         server.serve_forever()
@@ -33,19 +39,27 @@ def serve(project: Project, *, host: str = "127.0.0.1", port: int = 8765) -> Non
 
 
 def make_server(
-    project: Project, *, host: str = "127.0.0.1", port: int = 8765
+    project: Project,
+    *,
+    host: str = "127.0.0.1",
+    port: int = 8765,
+    config: str | None = None,
+    storage: Storage | None = None,
 ) -> ThreadingHTTPServer:
     if host not in _LOOPBACK:
         raise ValueError("The research interface binds only to a loopback address")
+    store = storage or Storage.from_config(config)
 
     class Handler(_Handler):
         bound = project
+        bound_storage = store
 
     return ThreadingHTTPServer((host, port), Handler)
 
 
 class _Handler(BaseHTTPRequestHandler):
     bound: Project
+    bound_storage: Storage
 
     def log_message(self, format: str, *args: object) -> None:
         del format, args
@@ -53,6 +67,7 @@ class _Handler(BaseHTTPRequestHandler):
     def do_GET(self) -> None:
         parsed = urlparse(self.path)
         try:
+            self._guard(mutating=False)
             if parsed.path in {"/", "/index.html"}:
                 self._bytes(200, _page(), "text/html; charset=utf-8")
                 return
@@ -63,7 +78,7 @@ class _Handler(BaseHTTPRequestHandler):
                 self._json(200, self.bound.as_dict())
                 return
             if parsed.path == "/api/paths":
-                storage = Storage.from_config()
+                storage = self.bound_storage
                 self._json(
                     200,
                     {
@@ -77,14 +92,18 @@ class _Handler(BaseHTTPRequestHandler):
                 )
                 return
             if parsed.path == "/api/papers":
-                vault = Vault.open(self.bound.vault, create=False)
+                vault = Vault.open(
+                    self.bound.vault, storage=self.bound_storage, create=False
+                )
                 query = parse_qs(parsed.query).get("q", [""])[0].strip()
                 papers = vault.search(query) if query else vault.list_papers()
                 self._json(200, {"papers": papers, "vault": str(vault.root)})
                 return
             if parsed.path.startswith("/api/papers/"):
                 paper_id = int(parsed.path.rsplit("/", 1)[-1])
-                vault = Vault.open(self.bound.vault, create=False)
+                vault = Vault.open(
+                    self.bound.vault, storage=self.bound_storage, create=False
+                )
                 self._json(200, vault.get(paper_id))
                 return
             self._json(404, {"error": "Unknown path"})
@@ -94,6 +113,7 @@ class _Handler(BaseHTTPRequestHandler):
     def do_POST(self) -> None:
         parsed = urlparse(self.path)
         try:
+            self._guard(mutating=True)
             payload = self._read_json()
             if parsed.path == "/api/papers/discover":
                 source = str(payload.get("source") or "arxiv")
@@ -109,17 +129,12 @@ class _Handler(BaseHTTPRequestHandler):
                 self._json(200, {"source": source, "papers": papers})
                 return
             if parsed.path == "/api/papers/add":
-                vault = Vault.open(self.bound.vault)
-                if payload.get("arxiv"):
-                    paper = vault.add_arxiv(str(payload["arxiv"]))
-                elif payload.get("doi"):
-                    paper = vault.add_doi(str(payload["doi"]))
-                else:
-                    raise ValueError("Provide an arXiv ID or a DOI")
+                vault = Vault.open(self.bound.vault, storage=self.bound_storage)
+                paper = _add_paper(vault, payload)
                 self._json(200, paper)
                 return
             if parsed.path == "/api/papers/note":
-                vault = Vault.open(self.bound.vault)
+                vault = Vault.open(self.bound.vault, storage=self.bound_storage)
                 note = vault.add_note(
                     int(payload["paper_id"]), str(payload.get("content") or "")
                 )
@@ -149,6 +164,34 @@ class _Handler(BaseHTTPRequestHandler):
         except Exception as exc:
             self._json(400, {"error": str(exc)})
 
+    def _guard(self, *, mutating: bool) -> None:
+        host = (self.headers.get("Host") or "").strip()
+        hostname = host.rsplit("%", 1)[0]
+        if hostname.startswith("["):
+            hostname = hostname[1:].split("]", 1)[0]
+        else:
+            hostname = hostname.rsplit(":", 1)[0]
+        if hostname not in _LOOPBACK:
+            raise ValueError("Request host must be loopback")
+        if not mutating:
+            return
+        content_type = (self.headers.get("Content-Type") or "").split(";", 1)[0]
+        if content_type.strip().lower() != "application/json":
+            raise ValueError("Mutations require application/json")
+        origin = self.headers.get("Origin")
+        if origin:
+            parsed = urlparse(origin)
+            if parsed.scheme != "http" or parsed.hostname not in _LOOPBACK:
+                raise ValueError("Cross-origin request refused")
+            address = self.server.server_address
+            if not isinstance(address, tuple):
+                raise ValueError("Cross-origin request refused")
+            if parsed.port not in {None, int(address[1])}:
+                raise ValueError("Cross-origin request refused")
+        site = (self.headers.get("Sec-Fetch-Site") or "").lower()
+        if site and site not in {"same-origin", "none"}:
+            raise ValueError("Cross-origin request refused")
+
     def _read_json(self) -> dict[str, Any]:
         length = int(self.headers.get("Content-Length") or 0)
         if length > 1_000_000:
@@ -170,6 +213,37 @@ class _Handler(BaseHTTPRequestHandler):
         self.send_header("Cache-Control", "no-store")
         self.end_headers()
         self.wfile.write(body)
+
+
+def _add_paper(vault: Vault, payload: dict[str, Any]) -> dict[str, Any]:
+    if payload.get("ref"):
+        kind, value = classify_paper_ref(str(payload["ref"]))
+        if kind == "arxiv":
+            return vault.add_arxiv(value)
+        return vault.add_doi(value)
+    if payload.get("arxiv"):
+        return vault.add_arxiv(str(payload["arxiv"]))
+    if payload.get("doi"):
+        return vault.add_doi(str(payload["doi"]))
+    raise ValueError("Provide an arXiv ID or a DOI")
+
+
+def classify_paper_ref(value: str) -> tuple[str, str]:
+    """Return ('arxiv'|'doi', value). DOIs stay DOIs even when they contain an arXiv ID."""
+    from .papers import normalize_arxiv_id
+
+    text = value.strip()
+    if not text:
+        raise ValueError("Provide an arXiv ID or a DOI")
+    if text.lower().startswith("10."):
+        return "doi", text
+    try:
+        normalize_arxiv_id(text)
+    except ValueError:
+        if "/" in text:
+            return "doi", text
+        raise
+    return "arxiv", text
 
 
 def _optional_text(value: object) -> str | None:

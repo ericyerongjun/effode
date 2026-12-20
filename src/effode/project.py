@@ -59,6 +59,12 @@ def init_project(
     research = Path(root).expanduser().resolve()
     if not research.is_dir():
         raise ValueError(f"Research project directory does not exist: {research}")
+    if (
+        folder == research
+        or folder.is_relative_to(research)
+        or research.is_relative_to(folder)
+    ):
+        raise ValueError("Keep the project vault outside the research directory")
     folder.mkdir(parents=True, exist_ok=True)
     vault = folder / "papers"
     from .papers import Vault
