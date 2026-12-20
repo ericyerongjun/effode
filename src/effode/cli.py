@@ -186,6 +186,10 @@ def _parser() -> argparse.ArgumentParser:
         "--output",
         help="New directory. Defaults to a fresh directory under the results root.",
     )
+    selection.add_argument(
+        "--project",
+        help="Save the prepared selection under this named project's runs directory.",
+    )
     da = commands.add_parser(
         "dabench",
         help="Prepare selected InfiAgent-DABench development tasks from local files.",
@@ -200,6 +204,10 @@ def _parser() -> argparse.ArgumentParser:
     da.add_argument("--source", help="Revision of the local dataset.")
     da.add_argument(
         "--output", help="New task directory. Defaults to the results root."
+    )
+    da.add_argument(
+        "--project",
+        help="Save the prepared selection under this named project's runs directory.",
     )
     inference = commands.add_parser(
         "predict", help="Run a trusted command on the prepared inputs."
@@ -341,6 +349,16 @@ def _paths(args: argparse.Namespace) -> None:
     else:
         for name, value in values.items():
             print(f"{name:20} {_display(value)}  [{_display(sources[name])}]")
+
+
+def _project_storage(args: argparse.Namespace) -> Storage | None:
+    if args.output or not args.project:
+        return None
+    from dataclasses import replace
+
+    from .project import load_project
+
+    return replace(Storage.from_config(), results=load_project(args.project).runs)
 
 
 def _project(args: argparse.Namespace) -> None:
@@ -495,11 +513,17 @@ def main(argv: Sequence[str] | None = None) -> int:
                     f"concept={args.concept!r}, table={args.table!r}, limit={args.limit!r}"
                 )
                 directory = prepare(
-                    islice(selected, args.limit), output=args.output, source=source
+                    islice(selected, args.limit),
+                    output=args.output,
+                    source=source,
+                    storage=_project_storage(args),
                 )
             else:
                 directory = prepare(
-                    _tasks(args), output=args.output, source=args.source
+                    _tasks(args),
+                    output=args.output,
+                    source=args.source,
+                    storage=_project_storage(args),
                 )
             print(
                 json.dumps({"directory": str(directory)})

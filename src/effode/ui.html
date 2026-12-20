@@ -134,7 +134,7 @@
       <pre id="verify-out"></pre>
     </section>
     <section id="runs">
-      <p class="meta">Baseline reviews and trials for this project. Launch stays on the CLI after approval.</p>
+      <p class="meta">Prepared experiments and baseline trials for this project. Launch stays on the CLI after approval.</p>
       <div id="run-list"></div>
     </section>
     <section id="storage">
@@ -217,7 +217,7 @@
           const root = document.getElementById("run-list");
           root.innerHTML = "";
           if (!(payload.runs || []).length) {
-            root.innerHTML = "<p class='meta'>No baseline runs for this project.</p>";
+            root.innerHTML = "<p class='meta'>No runs for this project.</p>";
             return;
           }
           for (const run of payload.runs) {
