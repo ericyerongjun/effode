@@ -346,6 +346,14 @@ def test_local_verify_and_brainstorm_work_without_a_model_key(monkeypatch, capsy
     mismatched = verify_idea(left="1/2", right="1/3", model=True)
     assert matched["local"]["equivalent"] is True
     assert mismatched["local"]["equivalent"] is False
+    assert (
+        verify_idea(left="pi", right="3.141592653589793")["local"]["equivalent"] is True
+    )
+    assert verify_idea(left="1e3", right="1000")["local"]["equivalent"] is True
+    assert verify_idea(left="1e-3", right="0.001")["local"]["equivalent"] is True
+    assert verify_idea(left="{1,1,2}", right="{1,2}")["local"]["equivalent"] is True
+    assert verify_idea(left="{1/2,0.5}", right="{0.5}")["local"]["equivalent"] is True
+    assert verify_idea(left="x+y", right="2*x+0.25")["local"]["equivalent"] is False
     assert mismatched["model"]["status"] == "unavailable"
     assert "model unavailable" in mismatched["model"]["detail"]
     plan = brainstorm("How should we ablate the retrieval step?")

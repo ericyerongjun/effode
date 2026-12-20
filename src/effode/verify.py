@@ -15,9 +15,11 @@ from typing import Any
 from . import _deepseek
 
 _LATEX_FRAC = re.compile(r"\\frac\s*\{([^{}]+)\}\s*\{([^{}]+)\}")
+_NUMBER = re.compile(r"(?:\d+\.\d*|\.\d+|\d+)(?:[eE][+-]?\d+)?")
 _IMPLICIT = re.compile(
     r"(?<=\d)(?=[A-Za-z(])|(?<=[A-Za-z)])(?=\d)|(?<=\))(?=[A-Za-z(])"
 )
+_CONSTANTS = frozenset({"pi", "e"})
 _FUNCS: dict[str, Callable[[float], float]] = {
     "sin": math.sin,
     "cos": math.cos,
@@ -76,7 +78,24 @@ def normalize(expression: str) -> str:
     text = text.replace("^", "**")
     if not (text.startswith("{") and text.endswith("}")):
         text = text.replace("{", "(").replace("}", ")")
-    return _IMPLICIT.sub("*", text).strip()
+    return _insert_implicit(text).strip()
+
+
+def _insert_implicit(text: str) -> str:
+    """Insert implicit multiplication without splitting scientific notation."""
+    pieces: list[str] = []
+    cursor = 0
+    for match in _NUMBER.finditer(text):
+        prefix = _IMPLICIT.sub("*", text[cursor : match.start()])
+        if prefix and (prefix[-1].isalpha() or prefix[-1] == ")"):
+            prefix += "*"
+        pieces.append(prefix)
+        pieces.append(match.group(0))
+        cursor = match.end()
+        if cursor < len(text) and (text[cursor].isalpha() or text[cursor] == "("):
+            pieces.append("*")
+    pieces.append(_IMPLICIT.sub("*", text[cursor:]))
+    return "".join(pieces)
 
 
 def check_equivalence(left: str, right: str) -> LocalCheck:
@@ -212,30 +231,40 @@ def _as_sets(left: str, right: str) -> LocalCheck | None:
         return None
     if not (right.startswith("{") and right.endswith("}")):
         return None
-    items_a = [item.strip() for item in left[1:-1].split(",") if item.strip()]
-    items_b = [item.strip() for item in right[1:-1].split(",") if item.strip()]
+    items_a = _unique_members(
+        [item.strip() for item in left[1:-1].split(",") if item.strip()]
+    )
+    items_b = _unique_members(
+        [item.strip() for item in right[1:-1].split(",") if item.strip()]
+    )
     if not items_a or not items_b:
         return LocalCheck(None, "none", "empty set expressions are not compared")
-    used = [False] * len(items_b)
-    for item in items_a:
-        match = next(
-            (
-                index
-                for index, other in enumerate(items_b)
-                if not used[index] and check_equivalence(item, other).equivalent is True
-            ),
-            None,
-        )
-        if match is None:
-            return LocalCheck(False, "set", f"{item} has no match in the second set")
-        used[match] = True
-    if not all(used) or len(items_a) != len(items_b):
+    if not _members_covered(items_a, items_b) or not _members_covered(items_b, items_a):
         return LocalCheck(False, "set", "the sets have different members")
     return LocalCheck(True, "set", "the sets contain equivalent members")
 
 
+def _unique_members(items: list[str]) -> list[str]:
+    unique: list[str] = []
+    for item in items:
+        if not any(check_equivalence(item, seen).equivalent is True for seen in unique):
+            unique.append(item)
+    return unique
+
+
+def _members_covered(items: list[str], others: list[str]) -> bool:
+    return all(
+        any(check_equivalence(item, other).equivalent is True for other in others)
+        for item in items
+    )
+
+
 def _names(tree: ast.AST) -> set[str]:
-    return {node.id for node in ast.walk(tree) if isinstance(node, ast.Name)}
+    return {
+        node.id
+        for node in ast.walk(tree)
+        if isinstance(node, ast.Name) and node.id not in _CONSTANTS
+    }
 
 
 def _eval(tree: ast.AST, values: dict[str, float]) -> float:
@@ -270,8 +299,11 @@ def _eval(tree: ast.AST, values: dict[str, float]) -> float:
 def _probe(left: ast.AST, right: ast.AST, names: set[str]) -> LocalCheck:
     ordered = sorted(names)
     compared = 0
-    for point in _PROBES:
-        values = {name: point + offset * 0.25 for offset, name in enumerate(ordered)}
+    for index, _point in enumerate(_PROBES):
+        values = {
+            name: _PROBES[(index + offset * 2 + offset) % len(_PROBES)]
+            for offset, name in enumerate(ordered)
+        }
         try:
             delta_a, delta_b = _eval(left, values), _eval(right, values)
         except (ValueError, TypeError, ZeroDivisionError, OverflowError):
