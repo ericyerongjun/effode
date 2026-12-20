@@ -66,7 +66,26 @@
     .row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
     article { border-top: 1px solid var(--line); padding: 12px 0; }
     article h2 { margin: 0 0 4px; font: 600 22px/1.2 Palatino, "Palatino Linotype", serif; }
+    article h2 button {
+      border: 0;
+      background: transparent;
+      color: inherit;
+      font: inherit;
+      padding: 0;
+      cursor: pointer;
+      text-align: left;
+    }
+    .actions { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 8px; }
+    .actions button, article > button {
+      border: 1px solid var(--moss);
+      background: transparent;
+      color: var(--moss);
+      padding: 6px 10px;
+      font: inherit;
+      cursor: pointer;
+    }
     .meta, .status { color: var(--muted); font-size: 13px; }
+    .status.error { color: var(--rule); }
     pre {
       white-space: pre-wrap;
       background: #eef3ee;
@@ -98,11 +117,24 @@
     <section id="papers" class="active">
       <div class="row">
         <div>
+          <label for="source">Discovery source</label>
+          <select id="source">
+            <option value="arxiv">arXiv</option>
+            <option value="huggingface">Hugging Face daily papers</option>
+          </select>
+        </div>
+        <div>
           <label for="query">Search arXiv or the vault</label>
           <input id="query" placeholder="retrieval memory">
         </div>
+      </div>
+      <div class="row">
         <div>
-          <label for="arxiv">Add by arXiv ID or DOI</label>
+          <label for="hf-date">Hugging Face date</label>
+          <input id="hf-date" placeholder="YYYY-MM-DD">
+        </div>
+        <div>
+          <label for="arxiv">Add by arXiv ID, DOI, or local PDF path</label>
           <input id="arxiv" placeholder="1706.03762">
         </div>
       </div>
@@ -111,13 +143,31 @@
         <button class="action" type="button" id="add">Add to vault</button>
         <button class="action" type="button" id="search-vault">Search vault</button>
       </p>
+      <div class="row">
+        <div>
+          <label for="collection-name">New collection</label>
+          <input id="collection-name" placeholder="reading">
+        </div>
+        <div>
+          <label for="collection-id">Open collection</label>
+          <input id="collection-id" placeholder="1">
+        </div>
+      </div>
+      <p>
+        <button class="action" type="button" id="create-collection">Create collection</button>
+        <button class="action" type="button" id="show-collection">Show collection</button>
+        <button class="action" type="button" id="list-collections">List collections</button>
+      </p>
       <p class="status" id="paper-status"></p>
+      <div id="collection-list"></div>
+      <div id="paper-detail"></div>
       <div id="paper-list"></div>
     </section>
     <section id="brainstorm">
       <label for="question">Research question</label>
       <textarea id="question" placeholder="How should we ablate the retrieval step?"></textarea>
       <p><button class="action" type="button" id="run-brainstorm">Structure the discussion</button></p>
+      <p class="status" id="brainstorm-status"></p>
       <pre id="brainstorm-out"></pre>
     </section>
     <section id="verify">
@@ -131,7 +181,10 @@
           <input id="right" value="0.5">
         </div>
       </div>
+      <label for="claim">Or a claim</label>
+      <input id="claim" placeholder="x^2-1 = (x-1)*(x+1)">
       <p><button class="action" type="button" id="run-verify">Check locally</button></p>
+      <p class="status" id="verify-status"></p>
       <pre id="verify-out"></pre>
     </section>
     <section id="catalog">
@@ -149,12 +202,32 @@
     </section>
   </main>
   <script>
-    const status = (text) => { document.getElementById("paper-status").textContent = text; };
+    const status = (text, failed) => {
+      const node = document.getElementById("paper-status");
+      node.textContent = text;
+      node.classList.toggle("error", Boolean(failed));
+    };
+    const panelStatus = (id, text, failed) => {
+      const node = document.getElementById(id);
+      node.textContent = text;
+      node.classList.toggle("error", Boolean(failed));
+    };
     async function api(path, options) {
       const response = await fetch(path, options);
       const payload = await response.json();
       if (!response.ok) throw new Error(payload.error || response.statusText);
       return payload;
+    }
+    function post(path, body) {
+      return api(path, {
+        method: "POST",
+        headers: {"Content-Type": "application/json"},
+        body: JSON.stringify(body),
+      });
+    }
+    function paperMeta(paper) {
+      return [paper.arxiv_id, paper.doi, paper.year, paper.read_status, paper.starred ? "starred" : ""]
+        .filter(Boolean).join(" · ");
     }
     function showPapers(papers) {
       const root = document.getElementById("paper-list");
@@ -166,13 +239,23 @@
       for (const paper of papers) {
         const article = document.createElement("article");
         const title = document.createElement("h2");
-        title.textContent = paper.title || "Untitled";
+        if (paper.id) {
+          const open = document.createElement("button");
+          open.type = "button";
+          open.textContent = paper.title || "Untitled";
+          open.addEventListener("click", () => openPaper(paper.id).catch((error) => status(error.message, true)));
+          title.append(open);
+        } else {
+          title.textContent = paper.title || "Untitled";
+        }
         const meta = document.createElement("p");
         meta.className = "meta";
-        meta.textContent = [paper.arxiv_id, paper.doi, paper.year].filter(Boolean).join(" · ");
+        meta.textContent = paperMeta(paper);
         const abstract = document.createElement("p");
-        abstract.textContent = paper.abstract || paper.explanation || "";
+        abstract.textContent = paper.abstract || "";
         article.append(title, meta, abstract);
+        const actions = document.createElement("div");
+        actions.className = "actions";
         if (paper.id) {
           const note = document.createElement("button");
           note.type = "button";
@@ -180,35 +263,140 @@
           note.addEventListener("click", async () => {
             const content = prompt("Private note");
             if (!content) return;
-            await api("/api/papers/note", {
-              method: "POST",
-              headers: {"Content-Type": "application/json"},
-              body: JSON.stringify({paper_id: paper.id, content}),
-            });
-            status("Note saved in the project vault.");
+            try {
+              await post("/api/papers/note", {paper_id: paper.id, content});
+              status("Note saved in the project vault.");
+              await openPaper(paper.id);
+            } catch (error) {
+              status(error.message, true);
+            }
           });
-          article.append(note);
+          actions.append(note);
         } else if (paper.arxiv_id) {
           const add = document.createElement("button");
           add.type = "button";
           add.textContent = "Add to vault";
           add.addEventListener("click", async () => {
-            await api("/api/papers/add", {
-              method: "POST",
-              headers: {"Content-Type": "application/json"},
-              body: JSON.stringify({arxiv: paper.arxiv_id}),
-            });
-            await refreshVault();
+            try {
+              await post("/api/papers/add", {arxiv: paper.arxiv_id});
+              await refreshVault();
+            } catch (error) {
+              status(error.message, true);
+            }
           });
-          article.append(add);
+          actions.append(add);
         }
+        article.append(actions);
         root.append(article);
       }
+    }
+    async function openPaper(paperId) {
+      const paper = await api("/api/papers/" + paperId);
+      const root = document.getElementById("paper-detail");
+      root.innerHTML = "";
+      const article = document.createElement("article");
+      const title = document.createElement("h2");
+      title.textContent = paper.title || "Untitled";
+      const meta = document.createElement("p");
+      meta.className = "meta";
+      meta.textContent = paperMeta(paper);
+      const tags = document.createElement("p");
+      tags.className = "meta";
+      tags.textContent = (paper.tags || []).map((tag) => tag.name).join(", ") || "No tags";
+      const explanation = document.createElement("p");
+      explanation.textContent = paper.explanation || paper.abstract || "";
+      article.append(title, meta, tags, explanation);
+      for (const note of paper.notes || []) {
+        const line = document.createElement("p");
+        line.textContent = note.content;
+        article.append(line);
+      }
+      const actions = document.createElement("div");
+      actions.className = "actions";
+      const star = document.createElement("button");
+      star.type = "button";
+      star.textContent = paper.starred ? "Unstar" : "Star";
+      star.addEventListener("click", async () => {
+        try {
+          await post("/api/papers/update", {paper_id: paper.id, starred: !paper.starred});
+          await openPaper(paper.id);
+          await refreshVault();
+        } catch (error) {
+          status(error.message, true);
+        }
+      });
+      const reading = document.createElement("button");
+      reading.type = "button";
+      reading.textContent = "Mark reading";
+      reading.addEventListener("click", async () => {
+        try {
+          await post("/api/papers/update", {paper_id: paper.id, read_status: "reading"});
+          await openPaper(paper.id);
+        } catch (error) {
+          status(error.message, true);
+        }
+      });
+      const explain = document.createElement("button");
+      explain.type = "button";
+      explain.textContent = "Explain";
+      explain.addEventListener("click", async () => {
+        try {
+          await post("/api/papers/explain", {paper_id: paper.id});
+          await openPaper(paper.id);
+        } catch (error) {
+          status(error.message, true);
+        }
+      });
+      const tag = document.createElement("button");
+      tag.type = "button";
+      tag.textContent = "Refresh tags";
+      tag.addEventListener("click", async () => {
+        try {
+          await post("/api/papers/tag", {paper_id: paper.id});
+          await openPaper(paper.id);
+        } catch (error) {
+          status(error.message, true);
+        }
+      });
+      const collect = document.createElement("button");
+      collect.type = "button";
+      collect.textContent = "Add to collection";
+      collect.addEventListener("click", async () => {
+        const collectionId = document.getElementById("collection-id").value.trim();
+        if (!collectionId) {
+          status("Enter a collection ID first.", true);
+          return;
+        }
+        try {
+          await post("/api/collections/add", {collection_id: Number(collectionId), paper_id: paper.id});
+          status("Added to collection " + collectionId + ".");
+        } catch (error) {
+          status(error.message, true);
+        }
+      });
+      actions.append(star, reading, explain, tag, collect);
+      article.append(actions);
+      root.append(article);
+      status("Opened paper " + paper.id + ".");
     }
     async function refreshVault() {
       const payload = await api("/api/papers");
       showPapers(payload.papers || []);
       status(payload.vault);
+    }
+    function showCollections(collections) {
+      const root = document.getElementById("collection-list");
+      root.innerHTML = "";
+      if (!collections.length) {
+        root.innerHTML = "<p class='meta'>No collections in this vault.</p>";
+        return;
+      }
+      for (const collection of collections) {
+        const line = document.createElement("p");
+        line.className = "meta";
+        line.textContent = collection.id + " · " + collection.name + " · " + (collection.paper_count || 0);
+        root.append(line);
+      }
     }
     document.querySelectorAll("nav button").forEach((button) => {
       button.addEventListener("click", async () => {
@@ -216,60 +404,98 @@
         button.setAttribute("aria-current", "page");
         document.querySelectorAll("section").forEach((section) => section.classList.remove("active"));
         document.getElementById(button.dataset.panel).classList.add("active");
-        if (button.dataset.panel === "storage") {
-          document.getElementById("storage-out").textContent = JSON.stringify(await api("/api/paths"), null, 2);
-        }
-        if (button.dataset.panel === "runs") {
-          const payload = await api("/api/runs");
-          const root = document.getElementById("run-list");
-          root.innerHTML = "";
-          if (!(payload.runs || []).length) {
-            root.innerHTML = "<p class='meta'>No runs for this project.</p>";
-            return;
+        try {
+          if (button.dataset.panel === "storage") {
+            document.getElementById("storage-out").textContent = JSON.stringify(await api("/api/paths"), null, 2);
           }
-          for (const run of payload.runs) {
-            const article = document.createElement("article");
-            const title = document.createElement("h2");
-            title.textContent = run.state || "unknown";
-            const meta = document.createElement("p");
-            meta.className = "meta";
-            meta.textContent = run.directory;
-            article.append(title, meta);
-            for (const trial of run.trials || []) {
-              const line = document.createElement("p");
-              line.textContent = (trial.label || "trial") + " · " + (trial.state || "");
-              article.append(line);
+          if (button.dataset.panel === "runs") {
+            const payload = await api("/api/runs");
+            const root = document.getElementById("run-list");
+            root.innerHTML = "";
+            if (!(payload.runs || []).length) {
+              root.innerHTML = "<p class='meta'>No runs for this project.</p>";
+              return;
             }
-            root.append(article);
+            for (const run of payload.runs) {
+              const article = document.createElement("article");
+              const title = document.createElement("h2");
+              title.textContent = run.state || "unknown";
+              const meta = document.createElement("p");
+              meta.className = "meta";
+              meta.textContent = run.directory;
+              article.append(title, meta);
+              for (const trial of run.trials || []) {
+                const line = document.createElement("p");
+                line.textContent = (trial.label || "trial") + " · " + (trial.state || "");
+                article.append(line);
+              }
+              root.append(article);
+            }
           }
+        } catch (error) {
+          status(error.message, true);
         }
       });
     });
     document.getElementById("discover").addEventListener("click", async () => {
-      status("Searching arXiv.");
-      const payload = await api("/api/papers/discover", {
-        method: "POST",
-        headers: {"Content-Type": "application/json"},
-        body: JSON.stringify({query: document.getElementById("query").value, max_results: 8}),
-      });
-      showPapers(payload.papers || []);
-      status((payload.papers || []).length + " arXiv hits.");
+      const source = document.getElementById("source").value;
+      status(source === "huggingface" ? "Listing Hugging Face daily papers." : "Searching arXiv.");
+      try {
+        const body = {source, query: document.getElementById("query").value, max_results: 8};
+        const date = document.getElementById("hf-date").value.trim();
+        if (source === "huggingface" && date) body.date = date;
+        const payload = await post("/api/papers/discover", body);
+        showPapers(payload.papers || []);
+        status((payload.papers || []).length + " " + source + " hits.");
+      } catch (error) {
+        status(error.message, true);
+      }
     });
     document.getElementById("search-vault").addEventListener("click", async () => {
-      const query = document.getElementById("query").value.trim();
-      const payload = await api("/api/papers?q=" + encodeURIComponent(query));
-      showPapers(payload.papers || []);
+      try {
+        const query = document.getElementById("query").value.trim();
+        const payload = await api("/api/papers?q=" + encodeURIComponent(query));
+        showPapers(payload.papers || []);
+      } catch (error) {
+        status(error.message, true);
+      }
     });
     document.getElementById("add").addEventListener("click", async () => {
       const value = document.getElementById("arxiv").value.trim();
-      const body = {ref: value};
+      const body = value.toLowerCase().endsWith(".pdf") ? {pdf: value} : {ref: value};
       status("Adding paper.");
-      await api("/api/papers/add", {
-        method: "POST",
-        headers: {"Content-Type": "application/json"},
-        body: JSON.stringify(body),
-      });
-      await refreshVault();
+      try {
+        await post("/api/papers/add", body);
+        await refreshVault();
+      } catch (error) {
+        status(error.message, true);
+      }
+    });
+    document.getElementById("create-collection").addEventListener("click", async () => {
+      try {
+        const collection = await post("/api/collections", {name: document.getElementById("collection-name").value});
+        document.getElementById("collection-id").value = collection.id;
+        status("Created collection " + collection.id + ".");
+        showCollections((await api("/api/collections")).collections || []);
+      } catch (error) {
+        status(error.message, true);
+      }
+    });
+    document.getElementById("list-collections").addEventListener("click", async () => {
+      try {
+        showCollections((await api("/api/collections")).collections || []);
+      } catch (error) {
+        status(error.message, true);
+      }
+    });
+    document.getElementById("show-collection").addEventListener("click", async () => {
+      try {
+        const collection = await api("/api/collections/" + document.getElementById("collection-id").value.trim());
+        showPapers(collection.papers || []);
+        status(collection.name + " · " + (collection.paper_count || 0) + " papers.");
+      } catch (error) {
+        status(error.message, true);
+      }
     });
     document.getElementById("search-catalog").addEventListener("click", async () => {
       const query = document.getElementById("catalog-query").value.trim();
@@ -293,23 +519,27 @@
       }
     });
     document.getElementById("run-brainstorm").addEventListener("click", async () => {
-      const payload = await api("/api/brainstorm", {
-        method: "POST",
-        headers: {"Content-Type": "application/json"},
-        body: JSON.stringify({question: document.getElementById("question").value}),
-      });
-      document.getElementById("brainstorm-out").textContent = JSON.stringify(payload, null, 2);
+      try {
+        const payload = await post("/api/brainstorm", {question: document.getElementById("question").value});
+        panelStatus("brainstorm-status", "", false);
+        document.getElementById("brainstorm-out").textContent = JSON.stringify(payload, null, 2);
+      } catch (error) {
+        panelStatus("brainstorm-status", error.message, true);
+      }
     });
     document.getElementById("run-verify").addEventListener("click", async () => {
-      const payload = await api("/api/verify", {
-        method: "POST",
-        headers: {"Content-Type": "application/json"},
-        body: JSON.stringify({
+      try {
+        const claim = document.getElementById("claim").value.trim();
+        const body = claim ? {claim} : {
           left: document.getElementById("left").value,
           right: document.getElementById("right").value,
-        }),
-      });
-      document.getElementById("verify-out").textContent = JSON.stringify(payload, null, 2);
+        };
+        const payload = await post("/api/verify", body);
+        panelStatus("verify-status", "", false);
+        document.getElementById("verify-out").textContent = JSON.stringify(payload, null, 2);
+      } catch (error) {
+        panelStatus("verify-status", error.message, true);
+      }
     });
     api("/api/project").then(async (project) => {
       document.getElementById("project-name").textContent = project.name;

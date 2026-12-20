@@ -22,7 +22,7 @@ Effode is one package with two streams that call the same Python modules.
 - Ordinary experiments use `prepare`, `predict`, and `evaluate`. Isolated baseline trials still need an explicit approval before launch.
 - Paper discovery, brainstorming, and local verification work without `DEEPSEEK_API_KEY`. The base install still depends only on `jsonschema`.
 
-Catalog retrieval and report export remain CLI commands. The bench can search the installed catalog. `research-papers` and `matopt` stay separate repositories until those workflows are no longer needed as references.
+Catalog retrieval and report export remain CLI commands. The bench can search the installed catalog and keep the project vault, including notes, collections, tags, and explanations. `research-papers` and `matopt` stay separate repositories until those workflows are no longer needed as references.
 
 ## Next milestones
 

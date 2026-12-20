@@ -113,6 +113,19 @@ class _Handler(BaseHTTPRequestHandler):
                 papers = vault.search(query) if query else vault.list_papers()
                 self._json(200, {"papers": papers, "vault": str(vault.root)})
                 return
+            if parsed.path == "/api/collections":
+                vault = Vault.open(
+                    self.bound.vault, storage=self.bound_storage, create=False
+                )
+                self._json(200, {"collections": vault.list_collections()})
+                return
+            if parsed.path.startswith("/api/collections/"):
+                collection_id = int(parsed.path.rsplit("/", 1)[-1])
+                vault = Vault.open(
+                    self.bound.vault, storage=self.bound_storage, create=False
+                )
+                self._json(200, vault.get_collection(collection_id))
+                return
             if parsed.path.startswith("/api/papers/"):
                 paper_id = int(parsed.path.rsplit("/", 1)[-1])
                 vault = Vault.open(
@@ -153,6 +166,44 @@ class _Handler(BaseHTTPRequestHandler):
                     int(payload["paper_id"]), str(payload.get("content") or "")
                 )
                 self._json(200, note)
+                return
+            if parsed.path == "/api/papers/update":
+                vault = Vault.open(self.bound.vault, storage=self.bound_storage)
+                fields: dict[str, Any] = {}
+                if "read_status" in payload:
+                    fields["read_status"] = payload.get("read_status")
+                if "starred" in payload:
+                    fields["starred"] = bool(payload.get("starred"))
+                if not fields:
+                    raise ValueError("Provide read_status or starred")
+                self._json(200, vault.update(int(payload["paper_id"]), **fields))
+                return
+            if parsed.path == "/api/papers/explain":
+                vault = Vault.open(self.bound.vault, storage=self.bound_storage)
+                self._json(200, vault.explain(int(payload["paper_id"])))
+                return
+            if parsed.path == "/api/papers/tag":
+                vault = Vault.open(self.bound.vault, storage=self.bound_storage)
+                self._json(200, vault.categorize(int(payload["paper_id"])))
+                return
+            if parsed.path == "/api/collections":
+                vault = Vault.open(self.bound.vault, storage=self.bound_storage)
+                collection = vault.create_collection(
+                    str(payload.get("name") or ""),
+                    None
+                    if payload.get("description") in {None, ""}
+                    else str(payload.get("description")),
+                )
+                self._json(200, collection)
+                return
+            if parsed.path == "/api/collections/add":
+                vault = Vault.open(self.bound.vault, storage=self.bound_storage)
+                self._json(
+                    200,
+                    vault.add_to_collection(
+                        int(payload["collection_id"]), int(payload["paper_id"])
+                    ),
+                )
                 return
             if parsed.path == "/api/brainstorm":
                 self._json(
@@ -239,7 +290,9 @@ def _add_paper(vault: Vault, payload: dict[str, Any]) -> dict[str, Any]:
         return vault.add_arxiv(str(payload["arxiv"]))
     if payload.get("doi"):
         return vault.add_doi(str(payload["doi"]))
-    raise ValueError("Provide an arXiv ID or a DOI")
+    if payload.get("pdf"):
+        return vault.add_pdf(str(payload["pdf"]))
+    raise ValueError("Provide an arXiv ID, a DOI, or a local PDF path")
 
 
 def classify_paper_ref(value: str) -> tuple[str, str]:

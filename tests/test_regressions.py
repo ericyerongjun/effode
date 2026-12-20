@@ -470,6 +470,22 @@ def test_paper_vault_stays_private_and_search_covers_notes(
     assert shown["notes"][0]["content"] == note
     listed = json.loads(_cli(capsys, "papers", "list", "--json"))
     assert listed["vault"] == str(vault.resolve())
+    starred = json.loads(
+        _cli(
+            capsys,
+            "papers",
+            "update",
+            str(added["id"]),
+            "--starred",
+            "--read-status",
+            "reading",
+            "--json",
+        )
+    )
+    assert starred["starred"] is True
+    assert starred["read_status"] == "reading"
+    marked = json.loads(_cli(capsys, "papers", "list", "--starred", "--json"))
+    assert [paper["id"] for paper in marked["papers"]] == [added["id"]]
     assert Vault.open().get(added["id"])["title"] == "Memory Augmented Agents"
 
     local_pdf = tmp_path / "Local Notes.pdf"
@@ -556,6 +572,74 @@ def test_project_vault_and_localhost_ui_stay_off_the_research_tree(
         assert "Private research bench" in page
         listed = json.loads(urlopen(base + "/api/papers", timeout=5).read().decode())
         assert listed["papers"] == []
+        local_pdf = tmp_path / "bench.pdf"
+        local_pdf.write_bytes(b"%PDF-1.1\n1 0 obj<<>>endobj\ntrailer<<>>\n%%EOF\n")
+        added = json.loads(
+            urlopen(
+                Request(
+                    base + "/api/papers/add",
+                    data=json.dumps({"pdf": str(local_pdf)}).encode(),
+                    headers={"Content-Type": "application/json"},
+                    method="POST",
+                ),
+                timeout=5,
+            )
+            .read()
+            .decode()
+        )
+        starred = json.loads(
+            urlopen(
+                Request(
+                    base + "/api/papers/update",
+                    data=json.dumps(
+                        {
+                            "paper_id": added["id"],
+                            "starred": True,
+                            "read_status": "reading",
+                        }
+                    ).encode(),
+                    headers={"Content-Type": "application/json"},
+                    method="POST",
+                ),
+                timeout=5,
+            )
+            .read()
+            .decode()
+        )
+        assert starred["starred"] is True
+        collection = json.loads(
+            urlopen(
+                Request(
+                    base + "/api/collections",
+                    data=json.dumps({"name": "reading"}).encode(),
+                    headers={"Content-Type": "application/json"},
+                    method="POST",
+                ),
+                timeout=5,
+            )
+            .read()
+            .decode()
+        )
+        grouped = json.loads(
+            urlopen(
+                Request(
+                    base + "/api/collections/add",
+                    data=json.dumps(
+                        {"collection_id": collection["id"], "paper_id": added["id"]}
+                    ).encode(),
+                    headers={"Content-Type": "application/json"},
+                    method="POST",
+                ),
+                timeout=5,
+            )
+            .read()
+            .decode()
+        )
+        assert grouped["paper_count"] == 1
+        detail = json.loads(
+            urlopen(base + f"/api/papers/{added['id']}", timeout=5).read().decode()
+        )
+        assert detail["read_status"] == "reading"
         catalog = json.loads(
             urlopen(base + "/api/catalog?q=dabench", timeout=5).read().decode()
         )

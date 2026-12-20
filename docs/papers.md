@@ -53,6 +53,13 @@ effode papers collection add 1 1 --json
 
 Search covers titles, abstracts, extracted PDF text, and notes. Keyword search does not need a model or a vector database.
 
+```sh
+effode papers update 1 --read-status reading --starred --json
+effode papers list --starred --json
+```
+
+`--starred` and `--no-starred` set the bookmark. `--read-status` accepts `unread`, `reading`, `read`, or `archived`.
+
 ## Tags and explanations
 
 After ingest, effode writes topic tags and an explanation. If `DEEPSEEK_API_KEY` is set, it asks DeepSeek. Without a key, tags come from keyword matches and the explanation is the abstract. A missing key is not an error.
@@ -66,4 +73,4 @@ Treat model output as a draft. Check it against the paper.
 
 ## Limits
 
-This interface has no web app. Semantic embedding search is not part of the base install. Citation graphs, folder watchers, and committed library snapshots are out of scope.
+The [localhost bench](ui.md) calls the same vault APIs. Semantic embedding search is not part of the base install. Citation graphs, folder watchers, and committed library snapshots are out of scope.
