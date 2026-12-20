@@ -5,6 +5,7 @@ Use `effode agent --guide NAME` offline for the next decision. The linked guide 
 | Starting point | Guide | Action |
 | --- | --- | --- |
 | Project setup | [workflow](workflow.md) | Agree on the scaffold, protocol, storage and execution permissions in the coding agent. |
+| A method or paper question | [brainstorm](brainstorm.md) | Structure the discussion with `effode brainstorm`. Check a small claim with `effode verify`. |
 | Research question | [catalog](catalog.md) | Narrow `effode catalog list --brief --json` with `--search` or `--topic`. Check linked baselines, size and access before retrieval. |
 | A large workload | [storage](storage.md) | Run `effode paths --json`. Use `EFFODE_HOME` for one volume or choose individual directories. Check third-party caches separately. |
 | Local, ZIP or Hub records | [data](data.md) | Read records, filter the selection and preserve source IDs. |

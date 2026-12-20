@@ -8,6 +8,8 @@ The optional [MCP server](mcp.md) connects paper reading, local Zotero records, 
 
 The [baseline runner](baselines.md) schedules approved offline prediction trials on one Linux or macOS host. It needs prepared inputs and installed Linux images. Distributed scheduling, automatic environment construction and general paper verification remain open.
 
+[Brainstorm and verify](brainstorm.md) structures a research discussion and runs small local checks. Optional DeepSeek review needs `DEEPSEEK_API_KEY`. These commands do not replace experiment execution or published-claim reproduction.
+
 ## Next milestones
 
 1. **Extend official evaluation.** Build on [BFCL file exchange](bfcl.md) with isolated evaluator workers. Check each additional category and parser against upstream evidence before claiming support.

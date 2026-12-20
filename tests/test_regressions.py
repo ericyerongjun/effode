@@ -11,6 +11,7 @@ from pathlib import Path
 import pytest
 
 from effode import Storage, Task, evaluate, prepare
+from effode.brainstorm import brainstorm
 from effode.cli import main
 from effode.data import read_records
 from effode.data_agent import with_workspace
@@ -18,6 +19,7 @@ from effode.evaluation import compare_success
 from effode.recipes import inspect_recipe
 from effode.reporting import Measurement, export_report
 from effode.toolace import first_turns
+from effode.verify import verify_idea
 
 
 @pytest.mark.skipif(
@@ -336,3 +338,41 @@ def test_figure_export_does_not_publish_a_partial_report(tmp_path):
         "figure.pdf",
     ]
     assert (out / "figure.pdf").read_bytes().startswith(b"%PDF-")
+
+
+def test_local_verify_and_brainstorm_work_without_a_model_key(monkeypatch, capsys):
+    monkeypatch.delenv("DEEPSEEK_API_KEY", raising=False)
+    matched = verify_idea(left="1/2", right="0.5")
+    mismatched = verify_idea(left="1/2", right="1/3", model=True)
+    assert matched["local"]["equivalent"] is True
+    assert mismatched["local"]["equivalent"] is False
+    assert mismatched["model"]["status"] == "unavailable"
+    assert "model unavailable" in mismatched["model"]["detail"]
+    plan = brainstorm("How should we ablate the retrieval step?")
+    assert plan["mode"]["mode"] == "mat"
+    assert plan["hypotheses"]
+    assert plan["model"]["status"] == "unavailable"
+    assert main(["verify", "--left", "1/2", "--right", "0.5", "--json"]) == 0
+    printed = json.loads(capsys.readouterr().out)
+    assert printed["local"]["equivalent"] is True
+    assert (
+        main(["brainstorm", "How should we ablate the retrieval step?", "--json"]) == 0
+    )
+    discussed = json.loads(capsys.readouterr().out)
+    assert discussed["model"]["status"] == "unavailable"
+
+
+def test_optional_model_review_uses_the_supplied_client(monkeypatch):
+    monkeypatch.setenv("DEEPSEEK_API_KEY", "test-key")
+
+    def fake_complete(messages, timeout=60):
+        del messages, timeout
+        return '{"verdict":"correct","report":"local check already agreed"}'
+
+    monkeypatch.setattr("effode.verify._deepseek.complete", fake_complete)
+    result = verify_idea(left="1/2", right="0.5", model=True)
+    assert result["local"]["equivalent"] is True
+    assert result["model"] == {
+        "status": "correct",
+        "detail": "local check already agreed",
+    }

@@ -32,6 +32,7 @@ Run `effode agent --guide NAME` for the relevant installed guide. These work off
 | Need | Guide |
 | --- | --- |
 | Agree on a project plan | `workflow` |
+| Discuss a method or check a small claim | `brainstorm` |
 | Find or retrieve data and baseline code | `catalog` |
 | Choose storage or read local, ZIP and Hub records | `storage`, `data` |
 | Prepare tasks, run a method or rescore by ID | `experiments` |
