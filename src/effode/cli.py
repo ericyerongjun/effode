@@ -12,7 +12,7 @@ from importlib.metadata import version
 from itertools import islice
 from zipfile import BadZipFile
 
-from . import _batch_cli, _catalog_cli
+from . import _batch_cli, _catalog_cli, _papers_cli
 from ._agent import agent_command
 from .data import read_records
 from .experiment import Task, _scorer, evaluate, predict, prepare
@@ -73,6 +73,12 @@ def _parser() -> argparse.ArgumentParser:
             help="Choose datasets or baseline code and retrieve selected files.",
         )
     )
+    _papers_cli.configure(
+        commands.add_parser(
+            "papers",
+            help="Discover papers and keep a private vault (JSON available).",
+        )
+    )
     agent = commands.add_parser(
         "agent",
         help="Read the research skill, open one offline guide or install the skill.",
@@ -95,6 +101,46 @@ def _parser() -> argparse.ArgumentParser:
     )
     agent.add_argument(
         "--json", action="store_true", help="Print machine-readable output."
+    )
+    brainstorm = commands.add_parser(
+        "brainstorm",
+        help="Discuss a method, experiment, or paper question without editing files.",
+    )
+    brainstorm.add_argument("question", help="Research question in ordinary language.")
+    brainstorm.add_argument(
+        "--mode",
+        choices=("auto", "mat", "opt"),
+        default="auto",
+        help="Mat explains and computes. Opt marks workspace work. Default: auto.",
+    )
+    brainstorm.add_argument(
+        "--previous",
+        choices=("mat", "opt"),
+        help="Keep this mode when the current request is ambiguous.",
+    )
+    brainstorm.add_argument(
+        "--notes",
+        help="Private notes in the research project. Read only; never written here.",
+    )
+    brainstorm.add_argument(
+        "--offline",
+        action="store_true",
+        help="Skip the optional model even when DEEPSEEK_API_KEY is set.",
+    )
+    verify = commands.add_parser(
+        "verify",
+        help="Check a small claim locally, with optional model review.",
+    )
+    verify.add_argument("--left", help="First expression or answer.")
+    verify.add_argument("--right", help="Second expression or answer.")
+    verify.add_argument("--claim", help="Claim to check. May contain A = B or A vs B.")
+    verify.add_argument(
+        "--evidence", help="Short evidence note for an optional model review."
+    )
+    verify.add_argument(
+        "--model",
+        action="store_true",
+        help="Ask DeepSeek to review the claim when DEEPSEEK_API_KEY is set.",
     )
     selection = commands.add_parser(
         "prepare", help="Select task fields from JSON, JSONL, CSV, or ZIP."
@@ -195,7 +241,17 @@ def _parser() -> argparse.ArgumentParser:
         "validate", help="Validate a recipe without running its entry point."
     )
     validate.add_argument("path", help="UTF-8 recipe JSON file.")
-    for command in (paths, validate, report, selection, da, inference, scoring):
+    for command in (
+        paths,
+        validate,
+        report,
+        selection,
+        da,
+        inference,
+        scoring,
+        brainstorm,
+        verify,
+    ):
         command.add_argument(
             "--json", action="store_true", help="Print machine-readable output."
         )
@@ -256,6 +312,59 @@ def _paths(args: argparse.Namespace) -> None:
             print(f"{name:20} {_display(value)}  [{_display(sources[name])}]")
 
 
+def _brainstorm(args: argparse.Namespace) -> None:
+    from .brainstorm import brainstorm
+
+    result = brainstorm(
+        args.question,
+        mode=args.mode,
+        notes=args.notes,
+        previous=args.previous,
+        offline=args.offline,
+    )
+    if args.json:
+        print(json.dumps(result, sort_keys=True))
+        return
+    mode = result["mode"]
+    print(f"mode               {mode['mode']} ({mode['source']}: {mode['reason']})")
+    print(result["guidance"])
+    print(result["discussion"])
+    for heading in ("hypotheses", "controls", "missing_choices", "next_steps"):
+        print(f"{heading}:")
+        for item in result[heading]:
+            print(f"  - {item}")
+    model = result["model"]
+    detail = model["detail"]
+    shown = detail if isinstance(detail, str) else json.dumps(detail, sort_keys=True)
+    print(f"model              {model['status']}: {_display(shown)}")
+
+
+def _verify(args: argparse.Namespace) -> None:
+    from .verify import verify_idea
+
+    result = verify_idea(
+        left=args.left,
+        right=args.right,
+        claim=args.claim,
+        evidence=args.evidence,
+        model=args.model,
+    )
+    if args.json:
+        print(json.dumps(result, sort_keys=True))
+        return
+    local = result["local"]
+    verdict = (
+        "equivalent"
+        if local["equivalent"] is True
+        else "not equivalent"
+        if local["equivalent"] is False
+        else "undetermined"
+    )
+    print(f"local              {verdict} ({local['method']}): {local['detail']}")
+    model = result["model"]
+    print(f"model              {model['status']}: {_display(model['detail'])}")
+
+
 def _recipe(args: argparse.Namespace) -> None:
     from .recipes import inspect_recipe
 
@@ -304,8 +413,14 @@ def main(argv: Sequence[str] | None = None) -> int:
             )
         elif args.command == "catalog":
             _catalog_cli.execute(args)
+        elif args.command == "papers":
+            _papers_cli.execute(args)
         elif args.command == "agent":
             agent_command(args)
+        elif args.command == "brainstorm":
+            _brainstorm(args)
+        elif args.command == "verify":
+            _verify(args)
         elif args.command in {"prepare", "dabench"}:
             if args.command == "dabench":
                 from .data_agent.dabench import tasks
