@@ -24,6 +24,7 @@ effode ui --project retrieval
 - Check two expressions locally
 - Show the resolved storage paths
 - Show prepared experiments and baseline trial status saved for this project
+- Search the installed catalog without downloading files
 
 Prepare a project experiment with `effode prepare FILE --project NAME`. Plan a project baseline with `effode baseline plan FILE --project NAME`. The bench lists those runs. It does not start a baseline. Launch still needs `effode baseline start DIRECTORY --approved` after the researcher reviews the plan.
 
