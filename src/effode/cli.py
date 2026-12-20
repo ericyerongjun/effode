@@ -12,7 +12,7 @@ from importlib.metadata import version
 from itertools import islice
 from zipfile import BadZipFile
 
-from . import _batch_cli, _catalog_cli
+from . import _batch_cli, _catalog_cli, _papers_cli
 from ._agent import agent_command
 from .data import read_records
 from .experiment import Task, _scorer, evaluate, predict, prepare
@@ -71,6 +71,12 @@ def _parser() -> argparse.ArgumentParser:
         commands.add_parser(
             "catalog",
             help="Choose datasets or baseline code and retrieve selected files.",
+        )
+    )
+    _papers_cli.configure(
+        commands.add_parser(
+            "papers",
+            help="Discover papers and keep a private vault (JSON available).",
         )
     )
     agent = commands.add_parser(
@@ -304,6 +310,8 @@ def main(argv: Sequence[str] | None = None) -> int:
             )
         elif args.command == "catalog":
             _catalog_cli.execute(args)
+        elif args.command == "papers":
+            _papers_cli.execute(args)
         elif args.command == "agent":
             agent_command(args)
         elif args.command in {"prepare", "dabench"}:
