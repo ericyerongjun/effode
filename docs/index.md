@@ -15,6 +15,7 @@ Use `effode agent --guide NAME` offline for the next decision. The linked guide 
 | Measured results | [reporting](reporting.md) | Use `effode report` for a LaTeX table, optional plots and a manifest. Preserve units and interval definitions. |
 | Papers or slides | [mcp](mcp.md) | Connect a chosen folder, read sources and save new drafts. Enable Zotero only on request. |
 | Paper discovery or a private vault | [papers](papers.md) | Search arXiv or Hugging Face daily papers, ingest by ID or PDF, and keep notes in private storage. |
+| Browser bench for one project | [ui](ui.md) | Bind a named project, then open `effode ui` on localhost. |
 | A published claim | [baseline-recipe](baseline-recipe.md), [reproduction](reproduction.md) | Validate the declaration, inspect the release and test the claim separately. |
 | Background comparisons | [baselines](baselines.md) | Check capacity, reserve resources for foreground work and plan isolated runs. |
 

@@ -2,16 +2,17 @@
 
 Use `effode papers` to search arXiv or Hugging Face daily papers, ingest a paper, and keep metadata in a private vault. PDFs, notes, and the vault database stay in the researcher's storage. They do not belong in Git.
 
-The later UI should call the same Python APIs: `effode.papers.Vault`, `discover_arxiv`, and `discover_huggingface`.
+The [localhost bench](ui.md) calls the same Python APIs: `effode.papers.Vault`, `discover_arxiv`, and `discover_huggingface`.
 
 ## Storage
 
 Run `effode papers path --json` to see the vault directory. Resolution never writes files.
 
 1. `--vault DIR`
-2. `EFFODE_PAPERS_DIR`
-3. `$EFFODE_HOME/papers` when `EFFODE_HOME` is set
-4. `results/papers` from the usual [storage settings](storage.md)
+2. `--project NAME`, which uses that project's private vault
+3. `EFFODE_PAPERS_DIR`
+4. `$EFFODE_HOME/papers` when `EFFODE_HOME` is set
+5. `results/papers` from the usual [storage settings](storage.md)
 
 Keep the vault outside the research Git checkout. Do not reuse a repository-local `backend/storage` folder. If datasets are read-only, the vault cannot be created inside that tree.
 
