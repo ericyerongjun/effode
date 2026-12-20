@@ -18,10 +18,12 @@ effode ui --project retrieval
 
 ## What the bench does
 
-- Discover arXiv papers and add a hit to the project vault
-- Search the vault and save a private note
+- Discover arXiv papers or Hugging Face daily papers and add a hit to the project vault
+- Add a paper by arXiv ID, DOI, or a local PDF path
+- Search the vault, open a paper, save a private note, star it, and mark it reading
+- Refresh tags or the abstract explanation, and keep papers in collections
 - Structure a brainstorm without calling a model
-- Check two expressions locally
+- Check two expressions or a short claim locally
 - Show the resolved storage paths
 - Show prepared experiments and baseline trial status saved for this project
 - Search the installed catalog without downloading files

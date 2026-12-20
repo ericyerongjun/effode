@@ -109,6 +109,19 @@ def configure(parser: argparse.ArgumentParser) -> None:
     note.add_argument("--highlight")
     note.add_argument("--page", type=int)
 
+    update = commands.add_parser(
+        "update",
+        help="Set a paper's read status or star.",
+        parents=[json_flag],
+    )
+    update.add_argument("paper_id", type=int)
+    update.add_argument(
+        "--read-status", choices=("unread", "reading", "read", "archived")
+    )
+    update.add_argument(
+        "--starred", action=argparse.BooleanOptionalAction, default=None
+    )
+
     collection = commands.add_parser("collection", help="Manage paper collections.")
     collection_commands = collection.add_subparsers(
         dest="collection_action", required=True
@@ -236,6 +249,22 @@ def execute(args: argparse.Namespace) -> None:
             args.paper_id, args.content, highlight=args.highlight, page=args.page
         )
         _emit(args, note, f"note {note['id']} on paper {args.paper_id}")
+        return
+    if args.action == "update":
+        fields: dict[str, Any] = {}
+        if args.read_status is not None:
+            fields["read_status"] = args.read_status
+        if args.starred is not None:
+            fields["starred"] = args.starred
+        if not fields:
+            raise ValueError("Provide --read-status or --starred")
+        paper = vault.update(args.paper_id, **fields)
+        _emit(
+            args,
+            paper,
+            f"{paper['id']}  {paper['read_status']}"
+            + ("  starred" if paper["starred"] else ""),
+        )
         return
     if args.action == "collection":
         if args.collection_action == "list":
