@@ -16,6 +16,7 @@ from effode.cli import main
 from effode.data import read_records
 from effode.data_agent import with_workspace
 from effode.evaluation import compare_success
+from effode.papers import Vault
 from effode.recipes import inspect_recipe
 from effode.reporting import Measurement, export_report
 from effode.toolace import first_turns
@@ -384,3 +385,138 @@ def test_optional_model_review_uses_the_supplied_client(monkeypatch):
         "status": "correct",
         "detail": "local check already agreed",
     }
+
+
+_ARXIV_FEED = """<?xml version="1.0" encoding="UTF-8"?>
+<feed xmlns="http://www.w3.org/2005/Atom" xmlns:arxiv="http://arxiv.org/schemas/atom">
+  <entry>
+    <id>http://arxiv.org/abs/1234.56789v1</id>
+    <title>Memory Augmented Agents</title>
+    <summary>A paper about agent memory and retrieval augmented generation.</summary>
+    <published>2024-01-02T00:00:00Z</published>
+    <author><name>Ada Lovelace</name></author>
+  </entry>
+</feed>
+"""
+
+
+def test_paper_vault_stays_private_and_search_covers_notes(
+    tmp_path, monkeypatch, capsys
+):
+    for key in list(os.environ):
+        if key.startswith("EFFODE_") or key in {"DEEPSEEK_API_KEY", "HF_TOKEN"}:
+            monkeypatch.delenv(key, raising=False)
+    home = tmp_path / "home"
+    monkeypatch.setenv("EFFODE_HOME", str(home))
+    checkout = tmp_path / "checkout"
+    checkout.mkdir()
+    monkeypatch.chdir(checkout)
+
+    def fake_fetch(url, **_kwargs):
+        if "daily_papers" in url:
+            return json.dumps(
+                [
+                    {
+                        "paper": {
+                            "id": "1234.56789",
+                            "title": "Memory Augmented Agents",
+                            "summary": "A paper about agent memory.",
+                            "authors": [{"name": "Ada Lovelace"}],
+                            "publishedAt": "2024-01-02T00:00:00Z",
+                        }
+                    }
+                ]
+            ).encode()
+        if "arxiv.org/pdf/" in url:
+            return b"%PDF-1.1\n1 0 obj<<>>endobj\ntrailer<<>>\n%%EOF\n"
+        if "export.arxiv.org" in url:
+            assert "ti_abs" not in url
+            if "5555.00001" in url:
+                return (
+                    _ARXIV_FEED.replace("1234.56789", "5555.00001")
+                    .replace("Memory Augmented Agents", "DOI Routed Paper")
+                    .encode()
+                )
+            return _ARXIV_FEED.encode()
+        raise AssertionError(url)
+
+    monkeypatch.setattr("effode.papers._fetch", fake_fetch)
+
+    discovered = json.loads(
+        _cli(capsys, "papers", "discover", "--topic", "Agent Memory", "--json")
+    )
+    assert discovered["papers"][0]["arxiv_id"] == "1234.56789"
+    assert discovered["papers"][0]["already_imported"] is False
+    daily = json.loads(
+        _cli(capsys, "papers", "discover", "--source", "huggingface", "--json")
+    )
+    assert daily["papers"][0]["arxiv_id"] == "1234.56789"
+
+    added = json.loads(_cli(capsys, "papers", "add", "--arxiv", "1234.56789", "--json"))
+    assert added["arxiv_id"] == "1234.56789"
+    assert {"Agent Memory", "RAG"} <= {tag["name"] for tag in added["tags"]}
+    assert added["explanation"].startswith("### Overview")
+    vault = home / "papers"
+    assert Path(added["pdf_path"]).is_relative_to(vault)
+    assert (vault / "vault.sqlite3").is_file()
+    assert list(checkout.iterdir()) == []
+
+    note = "private retrieval observation"
+    assert main(["papers", "note", str(added["id"]), "--content", note, "--json"]) == 0
+    capsys.readouterr()
+    found = json.loads(_cli(capsys, "papers", "search", "observation", "--json"))
+    assert [paper["id"] for paper in found["papers"]] == [added["id"]]
+    shown = json.loads(_cli(capsys, "papers", "show", str(added["id"]), "--json"))
+    assert shown["notes"][0]["content"] == note
+    listed = json.loads(_cli(capsys, "papers", "list", "--json"))
+    assert listed["vault"] == str(vault.resolve())
+    assert Vault.open().get(added["id"])["title"] == "Memory Augmented Agents"
+
+    local_pdf = tmp_path / "Local Notes.pdf"
+    local_pdf.write_bytes(b"%PDF-1.1\n1 0 obj<<>>endobj\ntrailer<<>>\n%%EOF\n")
+    uploaded = json.loads(
+        _cli(capsys, "papers", "add", "--pdf", str(local_pdf), "--json")
+    )
+    assert Path(uploaded["pdf_path"]).is_relative_to(vault)
+    assert uploaded["title"]
+
+    stored_pdf = Path(added["pdf_path"])
+    original_pdf = stored_pdf.read_bytes()
+    cited = tmp_path / "commentary-1234.56789.pdf"
+    cited.write_bytes(b"%PDF-1.1\nDIFFERENT commentary\n%%EOF\n")
+    assert main(["papers", "add", "--pdf", str(cited), "--json"]) == 1
+    assert "already in the vault" in capsys.readouterr().err
+    assert stored_pdf.read_bytes() == original_pdf
+
+    protected = Storage.from_config(datasets=vault, datasets_read_only=True)
+    readonly = Vault.open(vault, storage=protected, create=False)
+    assert readonly.get(added["id"])["title"] == "Memory Augmented Agents"
+    with pytest.raises(ValueError, match="read-only"):
+        readonly.add_note(added["id"], "must not write")
+
+    duplicate = main(["papers", "add", "--arxiv", "1234.56789", "--json"])
+    err = capsys.readouterr().err
+    assert duplicate == 1
+    assert "already in the vault" in err
+
+    routed = json.loads(
+        _cli(
+            capsys,
+            "papers",
+            "add",
+            "--doi",
+            "10.48550/arXiv.5555.00001",
+            "--no-download",
+            "--json",
+        )
+    )
+    assert routed["arxiv_id"] == "5555.00001"
+    assert routed["doi"] == "10.48550/arXiv.5555.00001"
+    assert routed["title"] == "DOI Routed Paper"
+
+
+def _cli(capsys, *args):
+    assert main(list(args)) == 0
+    out, err = capsys.readouterr()
+    assert err == ""
+    return out

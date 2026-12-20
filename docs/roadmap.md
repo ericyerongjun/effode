@@ -10,6 +10,8 @@ The [baseline runner](baselines.md) schedules approved offline prediction trials
 
 [Brainstorm and verify](brainstorm.md) structures a research discussion and runs small local checks. Optional DeepSeek review needs `DEEPSEEK_API_KEY`. These commands do not replace experiment execution or published-claim reproduction.
 
+The [paper vault](papers.md) discovers arXiv and Hugging Face papers and keeps metadata, PDFs, and notes in private storage. A later localhost interface should call the same Python APIs.
+
 ## Next milestones
 
 1. **Extend official evaluation.** Build on [BFCL file exchange](bfcl.md) with isolated evaluator workers. Check each additional category and parser against upstream evidence before claiming support.

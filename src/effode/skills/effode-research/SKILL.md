@@ -41,6 +41,7 @@ Run `effode agent --guide NAME` for the relevant installed guide. These work off
 | Verify a published claim | `reproduction`, `baseline-recipe` |
 | Plan and run isolated baselines | `baselines` |
 | PDF, Zotero, manuscripts or slides | `mcp` |
+| Find papers or keep a private vault | `papers` |
 
 ## Act on evidence
 

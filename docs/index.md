@@ -14,6 +14,7 @@ Use `effode agent --guide NAME` offline for the next decision. The linked guide 
 | Paired task outcomes | [evaluation](evaluation.md) | Check population coverage and compare binary successes under the same protocol. |
 | Measured results | [reporting](reporting.md) | Use `effode report` for a LaTeX table, optional plots and a manifest. Preserve units and interval definitions. |
 | Papers or slides | [mcp](mcp.md) | Connect a chosen folder, read sources and save new drafts. Enable Zotero only on request. |
+| Paper discovery or a private vault | [papers](papers.md) | Search arXiv or Hugging Face daily papers, ingest by ID or PDF, and keep notes in private storage. |
 | A published claim | [baseline-recipe](baseline-recipe.md), [reproduction](reproduction.md) | Validate the declaration, inspect the release and test the claim separately. |
 | Background comparisons | [baselines](baselines.md) | Check capacity, reserve resources for foreground work and plan isolated runs. |
 
@@ -55,6 +56,7 @@ The base package covers catalog retrieval, local experiments, table task adapter
 | `databench` | Upstream SemEval DataBench scoring |
 | `figures` | PNG, PDF and SVG plots |
 | `mcp` | The local document and reporting server |
+| `papers` | Extract PDF text into the private paper vault |
 
 Keep the installed revision. Replace `EXTRAS` with the required names, comma-separated.
 
