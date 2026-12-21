@@ -6,66 +6,154 @@
   <title>effode bench</title>
   <style>
     :root {
-      --ink: #1c2421;
-      --paper: #e7efe8;
-      --sheet: #f4f7f2;
-      --rule: #c4622d;
-      --moss: #2f5d45;
-      --line: #c5d1c8;
-      --muted: #5c6b63;
+      --bg-base: #1a1a1a;
+      --bg-surface: #262624;
+      --bg-elevated: #2f2f2c;
+      --border: #3d3d3a;
+      --border-hover: #4d4d4a;
+      --accent: #cc785c;
+      --accent-hover: #d4845a;
+      --accent-subtle: rgba(204, 120, 92, 0.15);
+      --text-primary: #e8e6e1;
+      --text-secondary: #9b9790;
+      --text-muted: #6b6965;
+      --success: #5c9e6e;
+      --error: #c45c5c;
+      --ai-tag-bg: #3d2e28;
+      --ai-tag-text: #cc785c;
+      --ai-tag-border: #4d3530;
+      --status-unread-bg: #2a2a3a;
+      --status-unread-text: #7b8fd4;
+      --status-reading-bg: #2a3530;
+      --status-reading-text: #5c9e6e;
     }
     * { box-sizing: border-box; }
+    html, body { height: 100%; }
     body {
       margin: 0;
-      color: var(--ink);
-      background:
-        linear-gradient(90deg, transparent 0 46px, var(--rule) 46px 49px, transparent 49px),
-        var(--paper);
-      font: 16px/1.45 "Avenir Next", "Segoe UI", sans-serif;
+      background: var(--bg-base);
+      color: var(--text-primary);
+      font: 14px/1.6 Inter, system-ui, sans-serif;
+      -webkit-font-smoothing: antialiased;
     }
-    header, main { max-width: 1080px; margin: 0 auto; padding: 28px 28px 28px 72px; }
-    header { padding-bottom: 0; }
-    h1 {
-      margin: 0;
-      font: 600 42px/1.05 Palatino, "Palatino Linotype", "Book Antiqua", serif;
-      letter-spacing: -0.03em;
+    .shell { display: flex; min-height: 100vh; }
+    aside {
+      width: 220px;
+      flex-shrink: 0;
+      border-right: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      background: var(--bg-base);
     }
-    .stamp {
-      display: inline-block;
-      margin-bottom: 10px;
-      color: var(--rule);
-      letter-spacing: 0.16em;
-      text-transform: uppercase;
-      font-size: 12px;
+    .brand {
+      height: 48px;
+      display: flex;
+      align-items: center;
+      padding: 0 16px;
+      border-bottom: 1px solid var(--border);
+      color: var(--accent);
+      font-weight: 700;
+      letter-spacing: -0.02em;
     }
-    nav { display: flex; gap: 8px; margin: 22px 0 8px; flex-wrap: wrap; }
-    nav button, button.action {
-      border: 1px solid var(--moss);
+    nav { padding: 12px 8px; flex: 1; }
+    nav button {
+      display: block;
+      width: 100%;
+      text-align: left;
+      border: 0;
+      border-left: 2px solid transparent;
       background: transparent;
-      color: var(--moss);
+      color: var(--text-secondary);
       padding: 8px 12px;
+      border-radius: 6px;
+      margin-bottom: 2px;
       font: inherit;
       cursor: pointer;
     }
-    nav button[aria-current="page"], button.action {
-      background: var(--moss);
-      color: var(--sheet);
+    nav button[aria-current="page"] {
+      background: var(--bg-elevated);
+      border-left-color: var(--accent);
+      color: var(--text-primary);
+      font-weight: 500;
     }
-    section { display: none; background: var(--sheet); border: 1px solid var(--line); padding: 18px; }
+    .vault-foot {
+      margin: 0 12px 12px;
+      padding: 10px 12px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      color: var(--text-muted);
+      font-size: 12px;
+    }
+    .workspace { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+    header {
+      min-height: 48px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      padding: 10px 20px;
+      border-bottom: 1px solid var(--border);
+    }
+    h1 { margin: 0; font-size: 16px; font-weight: 600; }
+    .stamp { color: var(--text-muted); font-size: 12px; }
+    main { padding: 20px; }
+    section { display: none; }
     section.active { display: block; }
-    label { display: block; margin: 12px 0 4px; color: var(--muted); font-size: 13px; }
+    h2.page-title { margin: 0 0 16px; font-size: 22px; font-weight: 600; }
+    label { display: block; margin: 12px 0 4px; color: var(--text-secondary); font-size: 12px; }
     input, textarea, select {
       width: 100%;
-      border: 1px solid var(--line);
-      background: white;
-      color: var(--ink);
-      padding: 8px;
+      background: var(--bg-base);
+      border: 1px solid var(--border);
+      border-radius: 7px;
+      color: var(--text-primary);
+      padding: 8px 12px;
       font: inherit;
+      outline: none;
     }
-    textarea { min-height: 88px; }
+    input:focus, textarea:focus, select:focus {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 2px var(--accent-subtle);
+    }
+    textarea { min-height: 88px; resize: vertical; }
     .row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
-    article { border-top: 1px solid var(--line); padding: 12px 0; }
-    article h2 { margin: 0 0 4px; font: 600 22px/1.2 Palatino, "Palatino Linotype", serif; }
+    .toolbar { display: flex; gap: 8px; flex-wrap: wrap; margin: 12px 0; }
+    button.action, .actions button, article > button {
+      background: var(--accent);
+      color: white;
+      border: 0;
+      border-radius: 7px;
+      padding: 8px 14px;
+      font: inherit;
+      font-weight: 500;
+      cursor: pointer;
+    }
+    button.action:hover, .actions button:hover { background: var(--accent-hover); }
+    .actions { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 10px; }
+    .actions button.secondary, button.secondary {
+      background: transparent;
+      border: 1px solid var(--border);
+      color: var(--text-primary);
+    }
+    #paper-list, #catalog-list, #run-list {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+      gap: 12px;
+    }
+    article, .card {
+      background: var(--bg-surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 16px;
+    }
+    article:hover { border-color: var(--border-hover); }
+    article h2 { margin: 0 0 6px; font-size: 16px; font-weight: 600; line-height: 1.35; }
+    #paper-list article p.meta:nth-of-type(2) {
+      display: -webkit-box;
+      -webkit-line-clamp: 3;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+    }
     article h2 button {
       border: 0;
       background: transparent;
@@ -75,132 +163,157 @@
       cursor: pointer;
       text-align: left;
     }
-    .actions { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 8px; }
-    .actions button, article > button {
-      border: 1px solid var(--moss);
-      background: transparent;
-      color: var(--moss);
-      padding: 6px 10px;
-      font: inherit;
-      cursor: pointer;
+    .meta, .status { color: var(--text-secondary); font-size: 12px; }
+    .status.error { color: var(--error); }
+    .chip {
+      display: inline-block;
+      margin: 6px 6px 0 0;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: var(--ai-tag-bg);
+      color: var(--ai-tag-text);
+      border: 1px solid var(--ai-tag-border);
+      font-size: 12px;
     }
-    .meta, .status { color: var(--muted); font-size: 13px; }
-    .status.error { color: var(--rule); }
+    .chip.status-unread { background: var(--status-unread-bg); color: var(--status-unread-text); border-color: transparent; }
+    .chip.status-reading { background: var(--status-reading-bg); color: var(--status-reading-text); border-color: transparent; }
+    #paper-detail article { margin-bottom: 16px; }
     pre {
       white-space: pre-wrap;
-      background: #eef3ee;
+      background: var(--bg-surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
       padding: 12px;
       overflow: auto;
+      color: var(--text-primary);
     }
     @media (max-width: 720px) {
-      header, main { padding-left: 28px; }
-      body { background: var(--paper); }
+      .shell { display: block; }
+      aside { width: 100%; border-right: 0; border-bottom: 1px solid var(--border); }
+      nav { display: flex; flex-wrap: wrap; gap: 4px; }
+      nav button { width: auto; }
       .row { grid-template-columns: 1fr; }
+      #paper-list, #catalog-list, #run-list { grid-template-columns: 1fr; }
     }
   </style>
 </head>
 <body>
-  <header>
-    <div class="stamp">Private research bench</div>
-    <h1 id="project-name">effode</h1>
-    <p class="meta" id="project-meta">Loading the project vault.</p>
-    <nav>
-      <button type="button" data-panel="papers" aria-current="page">Papers</button>
-      <button type="button" data-panel="brainstorm">Brainstorm</button>
-      <button type="button" data-panel="verify">Verify</button>
-      <button type="button" data-panel="runs">Runs</button>
-      <button type="button" data-panel="catalog">Catalog</button>
-      <button type="button" data-panel="storage">Storage</button>
-    </nav>
-  </header>
-  <main>
-    <section id="papers" class="active">
-      <div class="row">
+  <div class="shell">
+    <aside>
+      <div class="brand">effode</div>
+      <nav>
+        <button type="button" data-panel="papers" aria-current="page">Library</button>
+        <button type="button" data-panel="brainstorm">Brainstorm</button>
+        <button type="button" data-panel="verify">Verify</button>
+        <button type="button" data-panel="runs">Runs</button>
+        <button type="button" data-panel="catalog">Catalog</button>
+        <button type="button" data-panel="storage">Storage</button>
+      </nav>
+      <div class="vault-foot">Private research bench</div>
+    </aside>
+    <div class="workspace">
+      <header>
         <div>
-          <label for="source">Discovery source</label>
-          <select id="source">
-            <option value="arxiv">arXiv</option>
-            <option value="huggingface">Hugging Face daily papers</option>
-          </select>
+          <h1 id="project-name">effode</h1>
+          <div class="stamp" id="project-meta">Loading the project vault.</div>
         </div>
-        <div>
-          <label for="query">Search arXiv or the vault</label>
-          <input id="query" placeholder="retrieval memory">
-        </div>
-      </div>
-      <div class="row">
-        <div>
-          <label for="hf-date">Hugging Face date</label>
-          <input id="hf-date" placeholder="YYYY-MM-DD">
-        </div>
-        <div>
-          <label for="arxiv">Add by arXiv ID, DOI, or local PDF path</label>
-          <input id="arxiv" placeholder="1706.03762">
-        </div>
-      </div>
-      <p>
-        <button class="action" type="button" id="discover">Discover</button>
-        <button class="action" type="button" id="add">Add to vault</button>
-        <button class="action" type="button" id="search-vault">Search vault</button>
-      </p>
-      <div class="row">
-        <div>
-          <label for="collection-name">New collection</label>
-          <input id="collection-name" placeholder="reading">
-        </div>
-        <div>
-          <label for="collection-id">Open collection</label>
-          <input id="collection-id" placeholder="1">
-        </div>
-      </div>
-      <p>
-        <button class="action" type="button" id="create-collection">Create collection</button>
-        <button class="action" type="button" id="show-collection">Show collection</button>
-        <button class="action" type="button" id="list-collections">List collections</button>
-      </p>
-      <p class="status" id="paper-status"></p>
-      <div id="collection-list"></div>
-      <div id="paper-detail"></div>
-      <div id="paper-list"></div>
-    </section>
-    <section id="brainstorm">
-      <label for="question">Research question</label>
-      <textarea id="question" placeholder="How should we ablate the retrieval step?"></textarea>
-      <p><button class="action" type="button" id="run-brainstorm">Structure the discussion</button></p>
-      <p class="status" id="brainstorm-status"></p>
-      <pre id="brainstorm-out"></pre>
-    </section>
-    <section id="verify">
-      <div class="row">
-        <div>
-          <label for="left">Left expression</label>
-          <input id="left" value="1/2">
-        </div>
-        <div>
-          <label for="right">Right expression</label>
-          <input id="right" value="0.5">
-        </div>
-      </div>
-      <label for="claim">Or a claim</label>
-      <input id="claim" placeholder="x^2-1 = (x-1)*(x+1)">
-      <p><button class="action" type="button" id="run-verify">Check locally</button></p>
-      <p class="status" id="verify-status"></p>
-      <pre id="verify-out"></pre>
-    </section>
-    <section id="catalog">
-      <label for="catalog-query">Search the installed catalog</label>
-      <input id="catalog-query" placeholder="data-agent">
-      <p><button class="action" type="button" id="search-catalog">Search catalog</button></p>
-      <div id="catalog-list"></div>
-    </section>
-    <section id="runs">
-      <p class="meta">Prepared experiments and baseline trials for this project. Launch stays on the CLI after approval.</p>
-      <div id="run-list"></div>
-    </section>
-    <section id="storage">
-      <pre id="storage-out"></pre>
-    </section>
-  </main>
+      </header>
+      <main>
+        <section id="papers" class="active">
+          <h2 class="page-title">Library</h2>
+          <div class="row">
+            <div>
+              <label for="source">Discovery source</label>
+              <select id="source">
+                <option value="arxiv">arXiv</option>
+                <option value="huggingface">Hugging Face daily papers</option>
+              </select>
+            </div>
+            <div>
+              <label for="query">Search arXiv or the vault</label>
+              <input id="query" placeholder="Search papers...">
+            </div>
+          </div>
+          <div class="row">
+            <div>
+              <label for="hf-date">Hugging Face date</label>
+              <input id="hf-date" placeholder="YYYY-MM-DD">
+            </div>
+            <div>
+              <label for="arxiv">Add by arXiv ID, DOI, or local PDF path</label>
+              <input id="arxiv" placeholder="1706.03762">
+            </div>
+          </div>
+          <div class="toolbar">
+            <button class="action" type="button" id="discover">Discover</button>
+            <button class="action" type="button" id="add">Add Paper</button>
+            <button class="action secondary" type="button" id="search-vault">Search vault</button>
+          </div>
+          <div class="row">
+            <div>
+              <label for="collection-name">New collection</label>
+              <input id="collection-name" placeholder="reading">
+            </div>
+            <div>
+              <label for="collection-id">Open collection</label>
+              <input id="collection-id" placeholder="1">
+            </div>
+          </div>
+          <div class="toolbar">
+            <button class="action secondary" type="button" id="create-collection">Create collection</button>
+            <button class="action secondary" type="button" id="show-collection">Show collection</button>
+            <button class="action secondary" type="button" id="list-collections">List collections</button>
+          </div>
+          <p class="status" id="paper-status"></p>
+          <div id="collection-list"></div>
+          <div id="paper-detail"></div>
+          <div id="paper-list"></div>
+        </section>
+        <section id="brainstorm">
+          <h2 class="page-title">Brainstorm</h2>
+          <label for="question">Research question</label>
+          <textarea id="question" placeholder="How should we ablate the retrieval step?"></textarea>
+          <div class="toolbar"><button class="action" type="button" id="run-brainstorm">Structure the discussion</button></div>
+          <p class="status" id="brainstorm-status"></p>
+          <pre id="brainstorm-out"></pre>
+        </section>
+        <section id="verify">
+          <h2 class="page-title">Verify</h2>
+          <div class="row">
+            <div>
+              <label for="left">Left expression</label>
+              <input id="left" value="1/2">
+            </div>
+            <div>
+              <label for="right">Right expression</label>
+              <input id="right" value="0.5">
+            </div>
+          </div>
+          <label for="claim">Or a claim</label>
+          <input id="claim" placeholder="x^2-1 = (x-1)*(x+1)">
+          <div class="toolbar"><button class="action" type="button" id="run-verify">Check locally</button></div>
+          <p class="status" id="verify-status"></p>
+          <pre id="verify-out"></pre>
+        </section>
+        <section id="catalog">
+          <h2 class="page-title">Catalog</h2>
+          <label for="catalog-query">Search the installed catalog</label>
+          <input id="catalog-query" placeholder="data-agent">
+          <div class="toolbar"><button class="action" type="button" id="search-catalog">Search catalog</button></div>
+          <div id="catalog-list"></div>
+        </section>
+        <section id="runs">
+          <h2 class="page-title">Runs</h2>
+          <p class="meta">Prepared experiments and baseline trials for this project. Launch stays on the CLI after approval.</p>
+          <div id="run-list"></div>
+        </section>
+        <section id="storage">
+          <h2 class="page-title">Storage</h2>
+          <pre id="storage-out"></pre>
+        </section>
+      </main>
+    </div>
+  </div>
   <script>
     const status = (text, failed) => {
       const node = document.getElementById("paper-status");
@@ -226,8 +339,14 @@
       });
     }
     function paperMeta(paper) {
-      return [paper.arxiv_id, paper.doi, paper.year, paper.read_status, paper.starred ? "starred" : ""]
-        .filter(Boolean).join(" · ");
+      return [paper.arxiv_id, paper.doi, paper.year].filter(Boolean).join(" · ");
+    }
+    function addChip(parent, text, extra) {
+      if (!text) return;
+      const chip = document.createElement("span");
+      chip.className = "chip" + (extra ? " " + extra : "");
+      chip.textContent = text;
+      parent.append(chip);
     }
     function showPapers(papers) {
       const root = document.getElementById("paper-list");
@@ -252,13 +371,18 @@
         meta.className = "meta";
         meta.textContent = paperMeta(paper);
         const abstract = document.createElement("p");
+        abstract.className = "meta";
         abstract.textContent = paper.abstract || "";
         article.append(title, meta, abstract);
+        for (const tag of paper.tags || []) addChip(article, tag.name);
+        addChip(article, paper.read_status, paper.read_status === "reading" ? "status-reading" : "status-unread");
+        if (paper.starred) addChip(article, "Starred");
         const actions = document.createElement("div");
         actions.className = "actions";
         if (paper.id) {
           const note = document.createElement("button");
           note.type = "button";
+          note.className = "secondary";
           note.textContent = "Add note";
           note.addEventListener("click", async () => {
             const content = prompt("Private note");
@@ -275,7 +399,7 @@
         } else if (paper.arxiv_id) {
           const add = document.createElement("button");
           add.type = "button";
-          add.textContent = "Add to vault";
+          add.textContent = "Import";
           add.addEventListener("click", async () => {
             try {
               await post("/api/papers/add", {arxiv: paper.arxiv_id});
@@ -300,14 +424,15 @@
       const meta = document.createElement("p");
       meta.className = "meta";
       meta.textContent = paperMeta(paper);
-      const tags = document.createElement("p");
-      tags.className = "meta";
-      tags.textContent = (paper.tags || []).map((tag) => tag.name).join(", ") || "No tags";
+      article.append(title, meta);
+      for (const tag of paper.tags || []) addChip(article, tag.name);
+      addChip(article, paper.read_status, paper.read_status === "reading" ? "status-reading" : "status-unread");
       const explanation = document.createElement("p");
       explanation.textContent = paper.explanation || paper.abstract || "";
-      article.append(title, meta, tags, explanation);
+      article.append(explanation);
       for (const note of paper.notes || []) {
         const line = document.createElement("p");
+        line.className = "meta";
         line.textContent = note.content;
         article.append(line);
       }
@@ -327,6 +452,7 @@
       });
       const reading = document.createElement("button");
       reading.type = "button";
+      reading.className = "secondary";
       reading.textContent = "Mark reading";
       reading.addEventListener("click", async () => {
         try {
@@ -338,6 +464,7 @@
       });
       const explain = document.createElement("button");
       explain.type = "button";
+      explain.className = "secondary";
       explain.textContent = "Explain";
       explain.addEventListener("click", async () => {
         try {
@@ -349,6 +476,7 @@
       });
       const tag = document.createElement("button");
       tag.type = "button";
+      tag.className = "secondary";
       tag.textContent = "Refresh tags";
       tag.addEventListener("click", async () => {
         try {
@@ -360,6 +488,7 @@
       });
       const collect = document.createElement("button");
       collect.type = "button";
+      collect.className = "secondary";
       collect.textContent = "Add to collection";
       collect.addEventListener("click", async () => {
         const collectionId = document.getElementById("collection-id").value.trim();
@@ -426,6 +555,7 @@
               article.append(title, meta);
               for (const trial of run.trials || []) {
                 const line = document.createElement("p");
+                line.className = "meta";
                 line.textContent = (trial.label || "trial") + " · " + (trial.state || "");
                 article.append(line);
               }
@@ -511,6 +641,7 @@
         meta.className = "meta";
         meta.textContent = [entry.id, entry.kind, (entry.topics || []).join(", ")].filter(Boolean).join(" · ");
         const description = document.createElement("p");
+        description.className = "meta";
         description.textContent = entry.description || "";
         article.append(title, meta, description);
         root.append(article);
