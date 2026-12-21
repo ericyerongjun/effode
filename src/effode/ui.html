@@ -87,6 +87,7 @@
       background: var(--bg-elevated);
       color: var(--text-primary);
     }
+    #chat-list { display: flex; flex-direction: column; }
     .chat-rail .empty {
       margin: 0 12px;
       color: var(--text-muted);
@@ -278,16 +279,43 @@
       color: var(--text-primary);
     }
     @media (max-width: 720px) {
-      .shell { display: block; }
-      aside { width: 100%; border-right: 0; border-bottom: 1px solid var(--border); }
-      nav { display: flex; flex-wrap: wrap; gap: 4px; }
+      .shell { display: flex; flex-direction: column; height: 100vh; }
+      aside {
+        width: 100%;
+        flex: 0 0 auto;
+        border-right: 0;
+        border-bottom: 1px solid var(--border);
+      }
+      nav { display: flex; flex-wrap: wrap; gap: 4px; padding-bottom: 4px; }
       nav button { width: auto; }
-      .chat-rail { max-height: 140px; }
+      .chat-rail {
+        flex: 0 0 auto;
+        max-height: none;
+        overflow: hidden;
+        padding: 0 8px 8px;
+      }
+      .chat-rail h2, .vault-foot { display: none; }
+      #chat-list {
+        flex-direction: row;
+        gap: 6px;
+        overflow-x: auto;
+      }
+      .chat-rail button {
+        width: auto;
+        flex: 0 0 auto;
+        max-width: 180px;
+        margin: 0;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        border: 1px solid var(--border);
+      }
+      .workspace { flex: 1; min-height: 0; }
+      main { overflow: auto; }
+      main.chat-main { overflow: hidden; }
+      #chat.active { height: 100%; min-height: 0; }
       .row { grid-template-columns: 1fr; }
       #paper-list, #catalog-list, #run-list { grid-template-columns: 1fr; }
-      .shell { height: auto; min-height: 100vh; }
-      main { overflow: visible; }
-      #chat.active { height: auto; min-height: 60vh; }
     }
   </style>
 </head>
@@ -636,6 +664,7 @@
       if (current) current.setAttribute("aria-current", "page");
       document.querySelectorAll("section").forEach((section) => section.classList.remove("active"));
       document.getElementById(name).classList.add("active");
+      document.querySelector("main").classList.toggle("chat-main", name === "chat");
     }
     function renderChatList(chats) {
       const root = document.getElementById("chat-list");
