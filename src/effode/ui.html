@@ -55,7 +55,43 @@
       font-weight: 700;
       letter-spacing: -0.02em;
     }
-    nav { padding: 12px 8px; flex: 1; }
+    nav { padding: 12px 8px 8px; }
+    .chat-rail {
+      flex: 1;
+      min-height: 0;
+      overflow: auto;
+      padding: 0 8px 12px;
+    }
+    .chat-rail h2 {
+      margin: 8px 12px 6px;
+      color: var(--text-muted);
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+    }
+    .chat-rail button {
+      display: block;
+      width: 100%;
+      text-align: left;
+      border: 0;
+      background: transparent;
+      color: var(--text-secondary);
+      padding: 7px 12px;
+      border-radius: 6px;
+      margin-bottom: 2px;
+      font: inherit;
+      cursor: pointer;
+    }
+    .chat-rail button[aria-current="true"] {
+      background: var(--bg-elevated);
+      color: var(--text-primary);
+    }
+    .chat-rail .empty {
+      margin: 0 12px;
+      color: var(--text-muted);
+      font-size: 12px;
+    }
     nav button {
       display: block;
       width: 100%;
@@ -178,6 +214,47 @@
     .chip.status-unread { background: var(--status-unread-bg); color: var(--status-unread-text); border-color: transparent; }
     .chip.status-reading { background: var(--status-reading-bg); color: var(--status-reading-text); border-color: transparent; }
     #paper-detail article { margin-bottom: 16px; }
+    #chat.active {
+      display: flex;
+      flex-direction: column;
+      min-height: calc(100vh - 88px);
+    }
+    .chat-empty {
+      margin: auto 0 24px;
+      max-width: 560px;
+    }
+    .chat-empty h2 { margin: 0 0 8px; font-size: 28px; font-weight: 600; }
+    .chat-empty p { margin: 0; color: var(--text-secondary); }
+    #chat-thread {
+      flex: 1;
+      overflow: auto;
+      padding: 8px 0 16px;
+    }
+    .bubble {
+      max-width: 720px;
+      margin: 0 0 12px;
+      padding: 12px 14px;
+      border-radius: 12px;
+      white-space: pre-wrap;
+    }
+    .bubble.user {
+      margin-left: auto;
+      background: var(--accent-subtle);
+      border: 1px solid var(--ai-tag-border);
+    }
+    .bubble.assistant {
+      background: var(--bg-surface);
+      border: 1px solid var(--border);
+    }
+    .composer {
+      display: flex;
+      gap: 8px;
+      align-items: flex-end;
+      padding-top: 12px;
+      border-top: 1px solid var(--border);
+    }
+    .composer textarea { min-height: 52px; resize: none; }
+    .composer button { flex-shrink: 0; }
     pre {
       white-space: pre-wrap;
       background: var(--bg-surface);
@@ -192,8 +269,10 @@
       aside { width: 100%; border-right: 0; border-bottom: 1px solid var(--border); }
       nav { display: flex; flex-wrap: wrap; gap: 4px; }
       nav button { width: auto; }
+      .chat-rail { max-height: 140px; }
       .row { grid-template-columns: 1fr; }
       #paper-list, #catalog-list, #run-list { grid-template-columns: 1fr; }
+      #chat.active { min-height: calc(100vh - 180px); }
     }
   </style>
 </head>
@@ -202,13 +281,17 @@
     <aside>
       <div class="brand">effode</div>
       <nav>
+        <button type="button" data-panel="chat" id="new-chat">New Chat</button>
         <button type="button" data-panel="papers" aria-current="page">Library</button>
-        <button type="button" data-panel="brainstorm">Brainstorm</button>
         <button type="button" data-panel="verify">Verify</button>
         <button type="button" data-panel="runs">Runs</button>
         <button type="button" data-panel="catalog">Catalog</button>
         <button type="button" data-panel="storage">Storage</button>
       </nav>
+      <div class="chat-rail">
+        <h2>Chats</h2>
+        <div id="chat-list"><p class="empty">No chats yet.</p></div>
+      </div>
       <div class="vault-foot">Private research bench</div>
     </aside>
     <div class="workspace">
@@ -269,13 +352,17 @@
           <div id="paper-detail"></div>
           <div id="paper-list"></div>
         </section>
-        <section id="brainstorm">
-          <h2 class="page-title">Brainstorm</h2>
-          <label for="question">Research question</label>
-          <textarea id="question" placeholder="How should we ablate the retrieval step?"></textarea>
-          <div class="toolbar"><button class="action" type="button" id="run-brainstorm">Structure the discussion</button></div>
-          <p class="status" id="brainstorm-status"></p>
-          <pre id="brainstorm-out"></pre>
+        <section id="chat">
+          <div class="chat-empty" id="chat-empty">
+            <h2>New chat</h2>
+            <p>Ask about a method, experiment, or paper question. Follow-ups stay in this chat.</p>
+          </div>
+          <div id="chat-thread" hidden></div>
+          <p class="status" id="chat-status"></p>
+          <form class="composer" id="chat-form">
+            <textarea id="chat-input" rows="2" placeholder="How should we ablate the retrieval step?"></textarea>
+            <button class="action" type="submit">Send</button>
+          </form>
         </section>
         <section id="verify">
           <h2 class="page-title">Verify</h2>
@@ -527,12 +614,72 @@
         root.append(line);
       }
     }
+    let activeChatId = null;
+    function showPanel(name) {
+      document.querySelectorAll("nav button").forEach((item) => item.removeAttribute("aria-current"));
+      const current = document.querySelector('nav button[data-panel="' + name + '"]');
+      if (current) current.setAttribute("aria-current", "page");
+      document.querySelectorAll("section").forEach((section) => section.classList.remove("active"));
+      document.getElementById(name).classList.add("active");
+    }
+    function renderChatList(chats) {
+      const root = document.getElementById("chat-list");
+      root.innerHTML = "";
+      if (!chats.length) {
+        root.innerHTML = "<p class='empty'>No chats yet.</p>";
+        return;
+      }
+      for (const chat of chats) {
+        const button = document.createElement("button");
+        button.type = "button";
+        button.textContent = chat.title || "Untitled chat";
+        if (chat.id === activeChatId) button.setAttribute("aria-current", "true");
+        button.addEventListener("click", () => openChat(chat.id).catch((error) => panelStatus("chat-status", error.message, true)));
+        root.append(button);
+      }
+    }
+    function renderChat(chat) {
+      activeChatId = chat ? chat.id : null;
+      const empty = document.getElementById("chat-empty");
+      const thread = document.getElementById("chat-thread");
+      thread.innerHTML = "";
+      const messages = (chat && chat.messages) || [];
+      empty.hidden = messages.length > 0;
+      thread.hidden = messages.length === 0;
+      for (const message of messages) {
+        const bubble = document.createElement("div");
+        bubble.className = "bubble " + message.role;
+        bubble.textContent = message.content;
+        thread.append(bubble);
+      }
+      thread.scrollTop = thread.scrollHeight;
+    }
+    async function refreshChats() {
+      const payload = await api("/api/chats");
+      renderChatList(payload.chats || []);
+    }
+    async function openChat(chatId) {
+      const chat = await api("/api/chats/" + chatId);
+      showPanel("chat");
+      renderChat(chat);
+      await refreshChats();
+      document.getElementById("chat-input").focus();
+    }
+    function startNewChat() {
+      showPanel("chat");
+      renderChat(null);
+      panelStatus("chat-status", "", false);
+      document.getElementById("chat-input").value = "";
+      document.getElementById("chat-input").focus();
+      refreshChats().catch((error) => panelStatus("chat-status", error.message, true));
+    }
     document.querySelectorAll("nav button").forEach((button) => {
       button.addEventListener("click", async () => {
-        document.querySelectorAll("nav button").forEach((item) => item.removeAttribute("aria-current"));
-        button.setAttribute("aria-current", "page");
-        document.querySelectorAll("section").forEach((section) => section.classList.remove("active"));
-        document.getElementById(button.dataset.panel).classList.add("active");
+        if (button.dataset.panel === "chat") {
+          startNewChat();
+          return;
+        }
+        showPanel(button.dataset.panel);
         try {
           if (button.dataset.panel === "storage") {
             document.getElementById("storage-out").textContent = JSON.stringify(await api("/api/paths"), null, 2);
@@ -650,13 +797,27 @@
         root.innerHTML = "<p class='meta'>No catalog entries matched.</p>";
       }
     });
-    document.getElementById("run-brainstorm").addEventListener("click", async () => {
+    document.getElementById("chat-form").addEventListener("submit", async (event) => {
+      event.preventDefault();
+      const input = document.getElementById("chat-input");
+      const message = input.value.trim();
+      if (!message) return;
       try {
-        const payload = await post("/api/brainstorm", {question: document.getElementById("question").value});
-        panelStatus("brainstorm-status", "", false);
-        document.getElementById("brainstorm-out").textContent = JSON.stringify(payload, null, 2);
+        const chat = activeChatId
+          ? await post("/api/chats/" + activeChatId, {message})
+          : await post("/api/chats", {message});
+        input.value = "";
+        panelStatus("chat-status", "", false);
+        renderChat(chat);
+        await refreshChats();
       } catch (error) {
-        panelStatus("brainstorm-status", error.message, true);
+        panelStatus("chat-status", error.message, true);
+      }
+    });
+    document.getElementById("chat-input").addEventListener("keydown", (event) => {
+      if (event.key === "Enter" && !event.shiftKey) {
+        event.preventDefault();
+        document.getElementById("chat-form").requestSubmit();
       }
     });
     document.getElementById("run-verify").addEventListener("click", async () => {
@@ -677,6 +838,7 @@
       document.getElementById("project-name").textContent = project.name;
       document.getElementById("project-meta").textContent = project.vault;
       await refreshVault();
+      await refreshChats();
     }).catch((error) => {
       document.getElementById("project-meta").textContent = error.message;
     });

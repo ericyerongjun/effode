@@ -1,6 +1,6 @@
 # Open a project bench in the browser
 
-Use `effode ui` when you want the same paper, brainstorm, and verification tools without a coding agent. The interface listens on the local machine only. It calls the same Python APIs as the CLI. The bench uses the dark PaperBase library layout and color set.
+Use `effode ui` when you want the same paper, chat, and verification tools without a coding agent. The interface listens on the local machine only. It calls the same Python APIs as the CLI. The bench uses the dark PaperBase library layout and color set.
 
 ## Bind a project first
 
@@ -22,7 +22,7 @@ effode ui --project retrieval
 - Add a paper by arXiv ID, DOI, or a local PDF path
 - Search the vault, open a paper, save a private note, star it, and mark it reading
 - Refresh tags or the abstract explanation, and keep papers in collections
-- Structure a brainstorm without calling a model
+- Start a new chat, continue earlier chats, and keep the thread in the project store
 - Check two expressions or a short claim locally
 - Show the resolved storage paths
 - Show prepared experiments and baseline trial status saved for this project
@@ -30,7 +30,7 @@ effode ui --project retrieval
 
 Prepare a project experiment with `effode prepare FILE --project NAME`. Plan a project baseline with `effode baseline plan FILE --project NAME`. The bench lists those runs. It does not start a baseline. Launch still needs `effode baseline start DIRECTORY --approved` after the researcher reviews the plan.
 
-The bench does not fetch catalog files or replace the [planning interview](workflow.md). Experiment isolation stays with the [baseline runner](baselines.md).
+The bench does not fetch catalog files or replace the [planning interview](workflow.md). Experiment isolation stays with the [baseline runner](baselines.md). Chat replies use the local [brainstorm](brainstorm.md) scaffold. They stay in the project directory beside the vault, not in the research tree.
 
 ## Limits
 

@@ -31,4 +31,4 @@ Local checking compares fractions, short arithmetic or LaTeX-style expressions, 
 
 ## Limits
 
-This path does not replace the [planning interview](workflow.md), [experiments](experiments.md), or [reproduction](reproduction.md). It does not run a chat server, edit the research tree, or install extra math packages. Optional model calls send the supplied question, claim, and notes to DeepSeek.
+This path does not replace the [planning interview](workflow.md), [experiments](experiments.md), or [reproduction](reproduction.md). The CLI does not run a chat server, edit the research tree, or install extra math packages. The [localhost bench](ui.md) opens the same discussion as a new chat and keeps follow-ups in that thread. Optional model calls send the supplied question, claim, and notes to DeepSeek.
