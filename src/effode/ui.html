@@ -135,6 +135,7 @@
     h1 { margin: 0; font-size: 16px; font-weight: 600; }
     .stamp { color: var(--text-muted); font-size: 12px; }
     main { padding: 20px; flex: 1; min-height: 0; overflow: auto; }
+    main.chat-main { padding: 0; }
     section { display: none; }
     section.active { display: block; }
     h2.page-title { margin: 0 0 16px; font-size: 22px; font-weight: 600; }
@@ -222,53 +223,201 @@
       height: 100%;
       min-height: 0;
     }
-    .chat-empty {
-      margin: auto 0 24px;
-      max-width: 560px;
+    .chat-welcome {
+      display: flex;
+      flex: 1;
+      min-height: 0;
+      align-items: center;
+      justify-content: center;
+      overflow: auto;
+      padding: 28px 20px 8vh;
     }
-    .chat-empty h2 { margin: 0 0 8px; font-size: 28px; font-weight: 600; }
-    .chat-empty p { margin: 0; color: var(--text-secondary); }
+    .chat-welcome-inner { width: 100%; max-width: 680px; }
+    .chat-welcome h1 {
+      margin: 0;
+      max-width: 18ch;
+      font-family: Georgia, "Times New Roman", serif;
+      font-size: 40px;
+      font-weight: 400;
+      line-height: 1.15;
+      letter-spacing: -0.02em;
+    }
+    .chat-welcome-description {
+      margin: 14px 0 28px;
+      max-width: 46ch;
+      color: var(--text-secondary);
+      font-family: Georgia, "Times New Roman", serif;
+      font-size: 16px;
+      line-height: 1.55;
+    }
+    .chat-starters {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px 18px;
+      margin-top: 16px;
+    }
+    .chat-starters button {
+      border: 0;
+      background: transparent;
+      color: var(--text-secondary);
+      padding: 4px 0;
+      font: inherit;
+      cursor: pointer;
+    }
+    .chat-starters button:hover { color: var(--text-primary); }
     #chat-thread {
       flex: 1;
       min-height: 0;
       overflow: auto;
-      padding: 8px 0 16px;
+      padding: 28px 20px 16px;
     }
-    .bubble {
-      max-width: 720px;
-      margin: 0 0 12px;
-      padding: 12px 14px;
-      border-radius: 12px;
-      white-space: pre-wrap;
+    .chat-column {
+      width: 100%;
+      max-width: 760px;
+      margin: 0 auto;
     }
-    .bubble h3 {
-      margin: 10px 0 4px;
+    .turn { margin: 0 0 32px; }
+    .turn.user .turn-label,
+    .turn.assistant .turn-label {
+      margin: 0 0 8px;
+      color: var(--text-muted);
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+    }
+    .turn.user .turn-body {
+      margin: 0;
+      font-family: Georgia, "Times New Roman", serif;
+      font-size: 22px;
+      line-height: 1.4;
+    }
+    .turn.assistant .turn-body {
+      font-size: 15px;
+      line-height: 1.65;
+    }
+    .turn.assistant h3 {
+      margin: 18px 0 6px;
+      font-family: Georgia, "Times New Roman", serif;
+      font-size: 18px;
+      font-weight: 500;
+    }
+    .turn.assistant ul { margin: 0; padding-left: 18px; }
+    .turn.assistant li { margin: 4px 0; }
+    .turn.assistant p { margin: 0 0 10px; }
+    .chat-dock {
+      flex-shrink: 0;
+      padding: 8px 20px 16px;
+      background: var(--bg-base);
+    }
+    .composer {
+      width: 100%;
+      max-width: 760px;
+      margin: 0 auto;
+      padding: 8px;
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      background: var(--bg-surface);
+    }
+    .composer:focus-within {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 2px var(--accent-subtle);
+    }
+    .composer textarea {
+      min-height: 64px;
+      padding: 10px 12px;
+      border: 0;
+      background: transparent;
+      box-shadow: none;
+      resize: none;
+      font-family: Georgia, "Times New Roman", serif;
+      font-size: 16px;
+    }
+    .composer textarea:focus { border: 0; box-shadow: none; }
+    .composer-footer {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 0 4px 2px;
+    }
+    .mode-switch {
+      display: inline-flex;
+      gap: 2px;
+      padding: 2px;
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      background: var(--bg-elevated);
+    }
+    .mode-switch button {
+      width: auto;
+      height: 28px;
+      padding: 0 9px;
+      border-radius: 7px;
+      background: transparent;
+      color: var(--text-secondary);
+      font-size: 12px;
+    }
+    .mode-switch button[aria-checked="true"] {
+      background: var(--bg-surface);
+      color: var(--text-primary);
+      font-weight: 600;
+    }
+    .mode-badge {
+      display: inline-block;
+      margin: 0 0 8px;
+      padding: 0 7px;
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      color: var(--text-secondary);
+      font-size: 12px;
+    }
+    .mode-badge[data-mode="opt"] { color: var(--accent); }
+    .chat-stage {
+      display: flex;
+      flex: 1;
+      min-height: 0;
+    }
+    .chat-stage[hidden] { display: none; }
+    #chat-thread { flex: 1; }
+    .workspace-pane {
+      width: 240px;
+      flex-shrink: 0;
+      overflow: auto;
+      padding: 20px 16px;
+      border-left: 1px solid var(--border);
+      background: var(--bg-surface);
+    }
+    .workspace-pane h2 {
+      margin: 0 0 8px;
       font-size: 13px;
       font-weight: 600;
     }
-    .bubble ul { margin: 0; padding-left: 18px; }
-    .bubble li { margin: 2px 0; }
-    .bubble.user {
-      margin-left: auto;
-      background: var(--accent-subtle);
-      border: 1px solid var(--ai-tag-border);
+    .workspace-pane p { margin: 0 0 4px; color: var(--text-secondary); font-size: 12px; }
+    .composer button {
+      width: 36px;
+      height: 36px;
+      padding: 0;
+      border-radius: 50%;
+      background: var(--accent);
+      color: white;
+      font-size: 16px;
+      line-height: 1;
     }
-    .bubble.assistant {
-      background: var(--bg-surface);
-      border: 1px solid var(--border);
+    .composer button:hover { background: var(--accent-hover); }
+    .chat-rail button {
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
     }
-    .composer {
-      display: flex;
-      gap: 8px;
-      align-items: flex-end;
-      padding-top: 12px;
-      border-top: 1px solid var(--border);
-      background: var(--bg-base);
-      position: sticky;
-      bottom: 0;
+    .chat-group {
+      margin: 12px 12px 4px;
+      color: var(--text-muted);
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
     }
-    .composer textarea { min-height: 52px; resize: none; }
-    .composer button { flex-shrink: 0; }
     pre {
       white-space: pre-wrap;
       background: var(--bg-surface);
@@ -294,12 +443,18 @@
         overflow: hidden;
         padding: 0 8px 8px;
       }
-      .chat-rail h2, .vault-foot { display: none; }
+      .chat-rail h2, .vault-foot, .chat-group { display: none; }
       #chat-list {
         flex-direction: row;
         gap: 6px;
         overflow-x: auto;
       }
+      .chat-welcome { padding: 16px 12px 24px; align-items: flex-start; }
+      .chat-welcome h1 { font-size: 30px; }
+      #chat-thread, .chat-dock { padding-left: 12px; padding-right: 12px; }
+      .turn.user .turn-body { font-size: 18px; }
+      .chat-stage { flex-direction: column; }
+      .workspace-pane { width: 100%; border-left: 0; border-top: 1px solid var(--border); max-height: 140px; }
       .chat-rail button {
         width: auto;
         flex: 0 0 auto;
@@ -396,15 +551,40 @@
           <div id="paper-list"></div>
         </section>
         <section id="chat">
-          <div class="chat-empty" id="chat-empty">
-            <h2>New chat</h2>
-            <p>Ask about a method, experiment, or paper question. Follow-ups stay in this chat.</p>
+          <div class="chat-welcome" id="chat-empty">
+            <div class="chat-welcome-inner">
+              <h1>What would you like to work on?</h1>
+              <p class="chat-welcome-description">Mat explains and computes. Opt works on the research project. Follow-ups stay in this chat.</p>
+              <div id="composer-welcome"></div>
+              <div class="chat-starters" aria-label="Start with a draft">
+                <button type="button" data-mode="mat" data-draft="Compare the two groups in this table with a hypothesis test.&#10;&#10;group,score&#10;A,12&#10;A,15&#10;B,18&#10;B,17">Compare two groups</button>
+                <button type="button" data-mode="mat" data-draft="Fit a regression for this table and interpret the coefficients.&#10;&#10;hours,score&#10;1,42&#10;2,48&#10;3,55">Fit a regression</button>
+                <button type="button" data-mode="mat" data-draft="Minimize f(x, y) = (x - 1)^2 + 10*(y - x^2)^2. Try more than one start and check that the result is a minimum.">Minimize a function</button>
+                <button type="button" data-mode="opt" data-draft="Review the files in this research project and say what should change.">Review project files</button>
+              </div>
+            </div>
           </div>
-          <div id="chat-thread" hidden></div>
+          <div class="chat-stage" id="chat-stage" hidden>
+            <div id="chat-thread"></div>
+            <aside class="workspace-pane" id="workspace-pane" hidden>
+              <h2>Workspace</h2>
+              <div id="workspace-files"></div>
+            </aside>
+          </div>
           <p class="status" id="chat-status"></p>
+          <div class="chat-dock" id="chat-dock" hidden>
+            <div id="composer-dock"></div>
+          </div>
           <form class="composer" id="chat-form">
             <textarea id="chat-input" rows="2" placeholder="Write a message"></textarea>
-            <button class="action" type="submit">Send</button>
+            <div class="composer-footer">
+              <div class="mode-switch" role="radiogroup" aria-label="Mode">
+                <button type="button" role="radio" data-mode="auto" aria-checked="true">Auto</button>
+                <button type="button" role="radio" data-mode="mat" aria-checked="false">Mat</button>
+                <button type="button" role="radio" data-mode="opt" aria-checked="false">Opt</button>
+              </div>
+              <button type="submit" aria-label="Send">↑</button>
+            </div>
           </form>
         </section>
         <section id="verify">
@@ -658,6 +838,28 @@
       }
     }
     let activeChatId = null;
+    let projectTitle = "effode";
+    let chatMode = "auto";
+    function setChatMode(mode) {
+      chatMode = mode;
+      document.querySelectorAll(".mode-switch button").forEach((button) => {
+        button.setAttribute("aria-checked", button.dataset.mode === mode ? "true" : "false");
+      });
+    }
+    function placeComposer(empty) {
+      const form = document.getElementById("chat-form");
+      const slot = document.getElementById(empty ? "composer-welcome" : "composer-dock");
+      slot.append(form);
+      document.getElementById("chat-dock").hidden = empty;
+    }
+    function setChatHeader(title) {
+      document.getElementById("project-name").textContent = title || "New chat";
+      document.getElementById("project-meta").textContent = "Private research chat";
+    }
+    function restoreProjectHeader() {
+      document.getElementById("project-name").textContent = projectTitle;
+      document.getElementById("project-meta").textContent = "Private vault";
+    }
     function showPanel(name) {
       document.querySelectorAll("nav button").forEach((item) => item.removeAttribute("aria-current"));
       const current = document.querySelector('nav button[data-panel="' + name + '"]');
@@ -665,6 +867,14 @@
       document.querySelectorAll("section").forEach((section) => section.classList.remove("active"));
       document.getElementById(name).classList.add("active");
       document.querySelector("main").classList.toggle("chat-main", name === "chat");
+      if (name !== "chat") restoreProjectHeader();
+    }
+    function chatGroup(updated) {
+      const stamp = Date.parse(updated || "");
+      if (Number.isNaN(stamp)) return "Earlier";
+      const today = new Date();
+      today.setHours(0, 0, 0, 0);
+      return stamp >= today.getTime() ? "Today" : "Earlier";
     }
     function renderChatList(chats) {
       const root = document.getElementById("chat-list");
@@ -673,7 +883,16 @@
         root.innerHTML = "<p class='empty'>No chats yet.</p>";
         return;
       }
+      let group = "";
       for (const chat of chats) {
+        const next = chatGroup(chat.updated_at);
+        if (next !== group) {
+          group = next;
+          const heading = document.createElement("p");
+          heading.className = "chat-group";
+          heading.textContent = group;
+          root.append(heading);
+        }
         const button = document.createElement("button");
         button.type = "button";
         button.textContent = chat.title || "Untitled chat";
@@ -698,7 +917,7 @@
         }
         list = null;
         if (!line.trim()) continue;
-        if (["Hypotheses", "Controls", "Open choices", "Next steps"].includes(line)) {
+        if (["Hypotheses", "Controls", "Open choices", "Next steps", "Workspace"].includes(line)) {
           const heading = document.createElement("h3");
           heading.textContent = line;
           bubble.append(heading);
@@ -713,19 +932,62 @@
     function renderChat(chat) {
       activeChatId = chat ? chat.id : null;
       const empty = document.getElementById("chat-empty");
+      const stage = document.getElementById("chat-stage");
       const thread = document.getElementById("chat-thread");
       thread.innerHTML = "";
       const messages = (chat && chat.messages) || [];
-      empty.hidden = messages.length > 0;
-      thread.hidden = messages.length === 0;
-      for (const message of messages) {
-        const bubble = document.createElement("div");
-        bubble.className = "bubble " + message.role;
-        if (message.role === "assistant") renderReply(bubble, message.content);
-        else bubble.textContent = message.content;
-        thread.append(bubble);
+      const blank = messages.length === 0;
+      empty.hidden = !blank;
+      stage.hidden = blank;
+      placeComposer(blank);
+      setChatHeader(chat ? chat.title : "New chat");
+      let lastMode = "";
+      if (!blank) {
+        const column = document.createElement("div");
+        column.className = "chat-column";
+        for (const message of messages) {
+          const turn = document.createElement("article");
+          turn.className = "turn " + message.role;
+          const label = document.createElement("p");
+          label.className = "turn-label";
+          label.textContent = message.role === "user" ? "You asked" : "effode";
+          turn.append(label);
+          if (message.role === "assistant" && message.mode) {
+            lastMode = message.mode;
+            const badge = document.createElement("span");
+            badge.className = "mode-badge";
+            badge.dataset.mode = message.mode;
+            badge.textContent = message.mode === "opt" ? "Opt" : "Mat";
+            turn.append(badge);
+          }
+          const body = document.createElement("div");
+          body.className = "turn-body";
+          if (message.role === "assistant") renderReply(body, message.content);
+          else body.textContent = message.content;
+          turn.append(body);
+          column.append(turn);
+        }
+        thread.append(column);
       }
       thread.scrollTop = thread.scrollHeight;
+      showWorkspace(lastMode === "opt").catch((error) => panelStatus("chat-status", error.message, true));
+    }
+    async function showWorkspace(open) {
+      const pane = document.getElementById("workspace-pane");
+      pane.hidden = !open;
+      if (!open) return;
+      const payload = await api("/api/workspace");
+      const root = document.getElementById("workspace-files");
+      root.innerHTML = "";
+      if (!(payload.files || []).length) {
+        root.innerHTML = "<p>No visible files in the research project.</p>";
+        return;
+      }
+      for (const name of payload.files) {
+        const line = document.createElement("p");
+        line.textContent = name;
+        root.append(line);
+      }
     }
     async function refreshChats() {
       const payload = await api("/api/chats");
@@ -877,8 +1139,8 @@
       if (!message) return;
       try {
         const chat = activeChatId
-          ? await post("/api/chats/" + activeChatId, {message})
-          : await post("/api/chats", {message});
+          ? await post("/api/chats/" + activeChatId, {message, mode: chatMode})
+          : await post("/api/chats", {message, mode: chatMode});
         input.value = "";
         panelStatus("chat-status", "", false);
         renderChat(chat);
@@ -892,6 +1154,17 @@
         event.preventDefault();
         document.getElementById("chat-form").requestSubmit();
       }
+    });
+    document.querySelectorAll(".mode-switch button").forEach((button) => {
+      button.addEventListener("click", () => setChatMode(button.dataset.mode || "auto"));
+    });
+    document.querySelectorAll(".chat-starters button").forEach((button) => {
+      button.addEventListener("click", () => {
+        const input = document.getElementById("chat-input");
+        input.value = button.dataset.draft || "";
+        if (button.dataset.mode) setChatMode(button.dataset.mode);
+        input.focus();
+      });
     });
     document.getElementById("run-verify").addEventListener("click", async () => {
       try {
@@ -908,8 +1181,10 @@
       }
     });
     api("/api/project").then(async (project) => {
+      projectTitle = project.name;
       document.getElementById("project-name").textContent = project.name;
       document.getElementById("project-meta").textContent = "Private vault";
+      placeComposer(true);
       await refreshVault();
       await refreshChats();
     }).catch((error) => {

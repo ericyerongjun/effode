@@ -571,6 +571,7 @@ def test_project_vault_and_localhost_ui_stay_off_the_research_tree(
         page = urlopen(base + "/", timeout=5).read().decode()
         assert "Private research bench" in page
         assert "New Chat" in page
+        assert "Auto" in page and "Mat" in page and "Opt" in page
         listed = json.loads(urlopen(base + "/api/papers", timeout=5).read().decode())
         assert listed["papers"] == []
         empty_chats = json.loads(
@@ -724,8 +725,50 @@ def test_project_vault_and_localhost_ui_stay_off_the_research_tree(
         assert "How should we ablate the retrieval step?" in follow_up
         assert "The proposed change in" not in follow_up
         assert "metric, and success threshold" not in follow_up
+        checked_chat = json.loads(
+            urlopen(
+                Request(
+                    base + "/api/chats",
+                    data=json.dumps(
+                        {
+                            "message": "x^2-1 = (x-1)*(x+1)",
+                            "mode": "mat",
+                        }
+                    ).encode(),
+                    headers={"Content-Type": "application/json"},
+                    method="POST",
+                ),
+                timeout=5,
+            )
+            .read()
+            .decode()
+        )
+        assert checked_chat["messages"][1]["mode"] == "mat"
+        assert "Local check: equivalent" in checked_chat["messages"][1]["content"]
+        (research / "method.py").write_text("VALUE = 1\n", encoding="utf-8")
+        workspace_chat = json.loads(
+            urlopen(
+                Request(
+                    base + "/api/chats",
+                    data=json.dumps(
+                        {
+                            "message": "Review the files in this research project.",
+                            "mode": "opt",
+                        }
+                    ).encode(),
+                    headers={"Content-Type": "application/json"},
+                    method="POST",
+                ),
+                timeout=5,
+            )
+            .read()
+            .decode()
+        )
+        assert workspace_chat["messages"][1]["mode"] == "opt"
+        assert "method.py" in workspace_chat["messages"][1]["content"]
+        assert (research / "method.py").read_text(encoding="utf-8") == "VALUE = 1\n"
         saved = json.loads(urlopen(base + "/api/chats", timeout=5).read().decode())
-        assert saved["chats"][0]["id"] == started["id"]
+        assert saved["chats"][0]["id"] == workspace_chat["id"]
         blocked = Request(
             base + "/api/papers/note",
             data=json.dumps({"paper_id": 1, "content": "cross-site"}).encode(),
@@ -796,7 +839,8 @@ def test_project_vault_and_localhost_ui_stay_off_the_research_tree(
         {"directory": str(planned), "state": "awaiting_approval", "trials": []},
         {"directory": str(prepared), "state": "prepared", "trials": []},
     ]
-    assert list(research.iterdir()) == []
+    assert [path.name for path in research.iterdir()] == ["method.py"]
+    assert (research / "method.py").read_text(encoding="utf-8") == "VALUE = 1\n"
 
 
 def _cli(capsys, *args):

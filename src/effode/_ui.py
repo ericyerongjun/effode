@@ -78,6 +78,17 @@ class _Handler(BaseHTTPRequestHandler):
             if parsed.path == "/api/project":
                 self._json(200, self.bound.as_dict())
                 return
+            if parsed.path == "/api/workspace":
+                from .chats import workspace_files
+
+                self._json(
+                    200,
+                    {
+                        "root": str(self.bound.root),
+                        "files": workspace_files(self.bound.root),
+                    },
+                )
+                return
             if parsed.path == "/api/catalog":
                 from dataclasses import asdict
 
@@ -221,14 +232,24 @@ class _Handler(BaseHTTPRequestHandler):
                 return
             if parsed.path == "/api/chats":
                 store = ChatStore.open(self.bound, storage=self.bound_storage)
-                self._json(200, store.start(str(payload.get("message") or "")))
+                self._json(
+                    200,
+                    store.start(
+                        str(payload.get("message") or ""),
+                        mode=str(payload.get("mode") or "auto"),
+                    ),
+                )
                 return
             if parsed.path.startswith("/api/chats/"):
                 chat_id = int(parsed.path.rsplit("/", 1)[-1])
                 store = ChatStore.open(self.bound, storage=self.bound_storage)
                 self._json(
                     200,
-                    store.reply(chat_id, str(payload.get("message") or "")),
+                    store.reply(
+                        chat_id,
+                        str(payload.get("message") or ""),
+                        mode=str(payload.get("mode") or "auto"),
+                    ),
                 )
                 return
             if parsed.path == "/api/brainstorm":

@@ -12,6 +12,7 @@ from typing import Any
 from .brainstorm import brainstorm
 from .project import Project
 from .storage import Storage, _check_writable_root
+from .verify import verify_idea
 
 _MESSAGE_LIMIT = 8_000
 _TITLE_LIMIT = 72
@@ -20,9 +21,10 @@ _TITLE_LIMIT = 72
 class ChatStore:
     """SQLite chat history stored with the project, outside the research tree."""
 
-    def __init__(self, path: Path, storage: Storage) -> None:
+    def __init__(self, path: Path, storage: Storage, root: Path) -> None:
         self.path = path
         self.storage = storage
+        self.root = root
         self.writable = True
 
     @classmethod
@@ -34,7 +36,7 @@ class ChatStore:
         create: bool = True,
     ) -> ChatStore:
         path = project.record.parent / "chats.sqlite3"
-        store = cls(path, storage)
+        store = cls(path, storage, project.root)
         try:
             _check_writable_root(path.parent, storage)
             store.writable = True
@@ -85,9 +87,10 @@ class ChatStore:
         payload["messages"] = [dict(row) for row in messages]
         return payload
 
-    def start(self, message: str) -> dict[str, Any]:
+    def start(self, message: str, mode: str = "auto") -> dict[str, Any]:
         self._require_writable()
         text = _clean_message(message)
+        requested = _clean_mode(mode)
         now = _now()
         title = _title(text)
         with self._connect() as conn:
@@ -97,7 +100,14 @@ class ChatStore:
             )
             chat_id = int(cursor.lastrowid or 0)
             self._append(conn, chat_id, "user", text, now)
-            reply = _reply(text, previous=None, question=text, follow_up=False)
+            reply = _reply(
+                text,
+                previous=None,
+                question=text,
+                follow_up=False,
+                mode=requested,
+                root=self.root,
+            )
             self._append(
                 conn, chat_id, "assistant", reply["content"], now, mode=reply["mode"]
             )
@@ -107,16 +117,24 @@ class ChatStore:
             )
         return self.get(chat_id)
 
-    def reply(self, chat_id: int, message: str) -> dict[str, Any]:
+    def reply(self, chat_id: int, message: str, mode: str = "auto") -> dict[str, Any]:
         self._require_writable()
         text = _clean_message(message)
+        requested = _clean_mode(mode)
         current = self.get(chat_id)
         previous = _previous_mode(current["messages"])
         question = _chat_question(current["messages"]) or text
         now = _now()
         with self._connect() as conn:
             self._append(conn, chat_id, "user", text, now)
-            reply = _reply(text, previous=previous, question=question, follow_up=True)
+            reply = _reply(
+                text,
+                previous=previous,
+                question=question,
+                follow_up=True,
+                mode=requested,
+                root=self.root,
+            )
             self._append(
                 conn, chat_id, "assistant", reply["content"], now, mode=reply["mode"]
             )
@@ -188,15 +206,113 @@ class ChatStore:
 
 
 def _reply(
-    message: str, *, previous: str | None, question: str, follow_up: bool
+    message: str,
+    *,
+    previous: str | None,
+    question: str,
+    follow_up: bool,
+    mode: str,
+    root: Path,
 ) -> dict[str, str]:
-    plan = brainstorm(question, previous=previous, offline=True)
-    return {
-        "content": _format_reply(
-            plan, follow_up=follow_up, note=message, question=question
-        ),
-        "mode": str(plan["mode"]["mode"]),
-    }
+    files = workspace_files(root)
+    plan = brainstorm(
+        message if not follow_up else question,
+        mode=mode,
+        previous=previous,
+        offline=True,
+    )
+    resolved = str(plan["mode"]["mode"])
+    if resolved == "opt":
+        content = _format_opt(
+            plan, follow_up=follow_up, note=message, question=question, files=files
+        )
+    else:
+        content = _format_mat(
+            plan,
+            follow_up=follow_up,
+            note=message,
+            question=question,
+            claim=message,
+        )
+    return {"content": content, "mode": resolved}
+
+
+def _format_mat(
+    plan: dict[str, Any],
+    *,
+    follow_up: bool,
+    note: str,
+    question: str,
+    claim: str,
+) -> str:
+    parts = ["Mat"]
+    checked = _local_check(claim)
+    if checked:
+        parts.append(checked)
+    parts.append(_format_reply(plan, follow_up=follow_up, note=note, question=question))
+    return "\n".join(part for part in parts if part)
+
+
+def _format_opt(
+    plan: dict[str, Any],
+    *,
+    follow_up: bool,
+    note: str,
+    question: str,
+    files: list[str],
+) -> str:
+    parts = [
+        "Opt",
+        "This is workspace work in the research project.",
+        "The chat will not edit method code or private notes.",
+    ]
+    if follow_up:
+        parts.append(f"Noted: {note}")
+        parts.append(f"The question in this chat is still: {question}")
+    guidance = str(plan.get("guidance") or "").strip()
+    if guidance:
+        parts.append(guidance)
+    parts.append("Workspace")
+    if files:
+        parts.extend(f"- {name}" for name in files)
+    else:
+        parts.append("- The research project has no visible files yet.")
+    parts.append("Next steps")
+    parts.append("- Review the listed files before any approved change.")
+    parts.append("- Make approved edits in the research project, not in effode.")
+    return "\n".join(parts)
+
+
+def _local_check(claim: str) -> str | None:
+    try:
+        result = verify_idea(claim=claim)
+    except ValueError:
+        return None
+    local = result.get("local") or {}
+    if local.get("method") in {None, "none"}:
+        return None
+    detail = str(local.get("detail") or "").strip()
+    if local.get("equivalent") is True:
+        return f"Local check: equivalent. {detail}".strip()
+    if local.get("equivalent") is False:
+        return f"Local check: not equivalent. {detail}".strip()
+    return f"Local check: {detail}".strip() if detail else None
+
+
+def workspace_files(root: Path, *, limit: int = 80) -> list[str]:
+    if not root.is_dir():
+        return []
+    found: list[str] = []
+    for path in sorted(root.rglob("*")):
+        if not path.is_file():
+            continue
+        relative = path.relative_to(root)
+        if any(part.startswith(".") for part in relative.parts):
+            continue
+        found.append(relative.as_posix())
+        if len(found) >= limit:
+            break
+    return found
 
 
 def _format_reply(
@@ -260,6 +376,13 @@ def _previous_mode(messages: list[dict[str, Any]]) -> str | None:
         if mode in {"mat", "opt"}:
             return str(mode)
     return None
+
+
+def _clean_mode(mode: str) -> str:
+    requested = (mode or "auto").strip().lower()
+    if requested not in {"auto", "mat", "opt"}:
+        raise ValueError("Mode must be auto, mat, or opt")
+    return requested
 
 
 def _clean_message(message: str) -> str:
