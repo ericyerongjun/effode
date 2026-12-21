@@ -226,11 +226,23 @@ def _format_reply(
     )
     for heading, key in sections:
         items = [str(item).strip() for item in plan.get(key) or [] if str(item).strip()]
+        if follow_up and key == "missing_choices":
+            items = _remaining_choices(items, note)
         if not items:
             continue
         parts.append(heading)
         parts.extend(f"- {item}" for item in items)
     return "\n".join(parts)
+
+
+def _remaining_choices(items: list[str], note: str) -> list[str]:
+    lowered = note.lower()
+    kept: list[str] = []
+    for item in items:
+        if "metric" in item.lower() and "metric" in lowered:
+            continue
+        kept.append(item)
+    return kept
 
 
 def _chat_question(messages: list[dict[str, Any]]) -> str | None:

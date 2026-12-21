@@ -723,6 +723,7 @@ def test_project_vault_and_localhost_ui_stay_off_the_research_tree(
         assert "Noted: The metric is accuracy." in follow_up
         assert "How should we ablate the retrieval step?" in follow_up
         assert "The proposed change in" not in follow_up
+        assert "metric, and success threshold" not in follow_up
         saved = json.loads(urlopen(base + "/api/chats", timeout=5).read().decode())
         assert saved["chats"][0]["id"] == started["id"]
         blocked = Request(
