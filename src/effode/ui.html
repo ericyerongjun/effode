@@ -1125,6 +1125,7 @@
     }
     function renderReply(bubble, content) {
       const lines = String(content || "").split("\n");
+      if (lines[0] === "Mat" || lines[0] === "Opt") lines.shift();
       let list = null;
       for (const line of lines) {
         if (line.startsWith("- ")) {
