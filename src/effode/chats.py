@@ -97,7 +97,7 @@ class ChatStore:
             )
             chat_id = int(cursor.lastrowid or 0)
             self._append(conn, chat_id, "user", text, now)
-            reply = _reply(text, previous=None, follow_up=False)
+            reply = _reply(text, previous=None, question=text, follow_up=False)
             self._append(
                 conn, chat_id, "assistant", reply["content"], now, mode=reply["mode"]
             )
@@ -112,10 +112,11 @@ class ChatStore:
         text = _clean_message(message)
         current = self.get(chat_id)
         previous = _previous_mode(current["messages"])
+        question = _chat_question(current["messages"]) or text
         now = _now()
         with self._connect() as conn:
             self._append(conn, chat_id, "user", text, now)
-            reply = _reply(text, previous=previous, follow_up=True)
+            reply = _reply(text, previous=previous, question=question, follow_up=True)
             self._append(
                 conn, chat_id, "assistant", reply["content"], now, mode=reply["mode"]
             )
@@ -186,36 +187,59 @@ class ChatStore:
             conn.close()
 
 
-def _reply(message: str, *, previous: str | None, follow_up: bool) -> dict[str, str]:
-    plan = brainstorm(message, previous=previous, offline=True)
+def _reply(
+    message: str, *, previous: str | None, question: str, follow_up: bool
+) -> dict[str, str]:
+    plan = brainstorm(question, previous=previous, offline=True)
     return {
-        "content": _format_reply(plan, follow_up=follow_up),
+        "content": _format_reply(
+            plan, follow_up=follow_up, note=message, question=question
+        ),
         "mode": str(plan["mode"]["mode"]),
     }
 
 
-def _format_reply(plan: dict[str, Any], *, follow_up: bool) -> str:
+def _format_reply(
+    plan: dict[str, Any], *, follow_up: bool, note: str, question: str
+) -> str:
     parts: list[str] = []
     if follow_up:
-        parts.append("Continuing this chat.")
-    discussion = str(plan.get("discussion") or "").strip()
-    if discussion:
-        parts.append(discussion)
+        parts.append(f"Noted: {note}")
+        parts.append(f"The question in this chat is still: {question}")
+        parts.append("This remains a planning scaffold, not a result.")
+    else:
+        discussion = str(plan.get("discussion") or "").strip()
+        if discussion:
+            parts.append(discussion)
     guidance = str(plan.get("guidance") or "").strip()
     if guidance:
         parts.append(guidance)
-    for heading, key in (
-        ("Hypotheses", "hypotheses"),
-        ("Controls", "controls"),
-        ("Open choices", "missing_choices"),
-        ("Next steps", "next_steps"),
-    ):
+    sections = (
+        (("Open choices", "missing_choices"), ("Next steps", "next_steps"))
+        if follow_up
+        else (
+            ("Hypotheses", "hypotheses"),
+            ("Controls", "controls"),
+            ("Open choices", "missing_choices"),
+            ("Next steps", "next_steps"),
+        )
+    )
+    for heading, key in sections:
         items = [str(item).strip() for item in plan.get(key) or [] if str(item).strip()]
         if not items:
             continue
         parts.append(heading)
         parts.extend(f"- {item}" for item in items)
     return "\n".join(parts)
+
+
+def _chat_question(messages: list[dict[str, Any]]) -> str | None:
+    for message in messages:
+        if message.get("role") == "user":
+            text = str(message.get("content") or "").strip()
+            if text:
+                return text
+    return None
 
 
 def _previous_mode(messages: list[dict[str, Any]]) -> str | None:

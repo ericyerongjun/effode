@@ -120,7 +120,8 @@
       color: var(--text-muted);
       font-size: 12px;
     }
-    .workspace { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+    .workspace { flex: 1; min-width: 0; min-height: 0; display: flex; flex-direction: column; }
+    .shell { height: 100vh; }
     header {
       min-height: 48px;
       display: flex;
@@ -132,7 +133,7 @@
     }
     h1 { margin: 0; font-size: 16px; font-weight: 600; }
     .stamp { color: var(--text-muted); font-size: 12px; }
-    main { padding: 20px; }
+    main { padding: 20px; flex: 1; min-height: 0; overflow: auto; }
     section { display: none; }
     section.active { display: block; }
     h2.page-title { margin: 0 0 16px; font-size: 22px; font-weight: 600; }
@@ -217,7 +218,8 @@
     #chat.active {
       display: flex;
       flex-direction: column;
-      min-height: calc(100vh - 88px);
+      height: 100%;
+      min-height: 0;
     }
     .chat-empty {
       margin: auto 0 24px;
@@ -227,6 +229,7 @@
     .chat-empty p { margin: 0; color: var(--text-secondary); }
     #chat-thread {
       flex: 1;
+      min-height: 0;
       overflow: auto;
       padding: 8px 0 16px;
     }
@@ -237,6 +240,13 @@
       border-radius: 12px;
       white-space: pre-wrap;
     }
+    .bubble h3 {
+      margin: 10px 0 4px;
+      font-size: 13px;
+      font-weight: 600;
+    }
+    .bubble ul { margin: 0; padding-left: 18px; }
+    .bubble li { margin: 2px 0; }
     .bubble.user {
       margin-left: auto;
       background: var(--accent-subtle);
@@ -252,6 +262,9 @@
       align-items: flex-end;
       padding-top: 12px;
       border-top: 1px solid var(--border);
+      background: var(--bg-base);
+      position: sticky;
+      bottom: 0;
     }
     .composer textarea { min-height: 52px; resize: none; }
     .composer button { flex-shrink: 0; }
@@ -272,7 +285,9 @@
       .chat-rail { max-height: 140px; }
       .row { grid-template-columns: 1fr; }
       #paper-list, #catalog-list, #run-list { grid-template-columns: 1fr; }
-      #chat.active { min-height: calc(100vh - 180px); }
+      .shell { height: auto; min-height: 100vh; }
+      main { overflow: visible; }
+      #chat.active { height: auto; min-height: 60vh; }
     }
   </style>
 </head>
@@ -360,7 +375,7 @@
           <div id="chat-thread" hidden></div>
           <p class="status" id="chat-status"></p>
           <form class="composer" id="chat-form">
-            <textarea id="chat-input" rows="2" placeholder="How should we ablate the retrieval step?"></textarea>
+            <textarea id="chat-input" rows="2" placeholder="Write a message"></textarea>
             <button class="action" type="submit">Send</button>
           </form>
         </section>
@@ -638,6 +653,34 @@
         root.append(button);
       }
     }
+    function renderReply(bubble, content) {
+      const lines = String(content || "").split("\n");
+      let list = null;
+      for (const line of lines) {
+        if (line.startsWith("- ")) {
+          if (!list) {
+            list = document.createElement("ul");
+            bubble.append(list);
+          }
+          const item = document.createElement("li");
+          item.textContent = line.slice(2);
+          list.append(item);
+          continue;
+        }
+        list = null;
+        if (!line.trim()) continue;
+        if (["Hypotheses", "Controls", "Open choices", "Next steps"].includes(line)) {
+          const heading = document.createElement("h3");
+          heading.textContent = line;
+          bubble.append(heading);
+        } else {
+          const paragraph = document.createElement("p");
+          paragraph.style.margin = "0 0 8px";
+          paragraph.textContent = line;
+          bubble.append(paragraph);
+        }
+      }
+    }
     function renderChat(chat) {
       activeChatId = chat ? chat.id : null;
       const empty = document.getElementById("chat-empty");
@@ -649,7 +692,8 @@
       for (const message of messages) {
         const bubble = document.createElement("div");
         bubble.className = "bubble " + message.role;
-        bubble.textContent = message.content;
+        if (message.role === "assistant") renderReply(bubble, message.content);
+        else bubble.textContent = message.content;
         thread.append(bubble);
       }
       thread.scrollTop = thread.scrollHeight;
@@ -836,7 +880,7 @@
     });
     api("/api/project").then(async (project) => {
       document.getElementById("project-name").textContent = project.name;
-      document.getElementById("project-meta").textContent = project.vault;
+      document.getElementById("project-meta").textContent = "Private vault";
       await refreshVault();
       await refreshChats();
     }).catch((error) => {
