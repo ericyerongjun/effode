@@ -249,6 +249,8 @@ def _format_mat(
     checked = _local_check(claim)
     if checked:
         parts.append(checked)
+        parts.append("Mat explains and computes. This chat does not modify files.")
+        return "\n".join(parts)
     parts.append(_format_reply(plan, follow_up=follow_up, note=note, question=question))
     return "\n".join(part for part in parts if part)
 

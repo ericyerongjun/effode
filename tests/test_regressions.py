@@ -745,6 +745,7 @@ def test_project_vault_and_localhost_ui_stay_off_the_research_tree(
         )
         assert checked_chat["messages"][1]["mode"] == "mat"
         assert "Local check: equivalent" in checked_chat["messages"][1]["content"]
+        assert "planning scaffold" not in checked_chat["messages"][1]["content"]
         (research / "method.py").write_text("VALUE = 1\n", encoding="utf-8")
         workspace_chat = json.loads(
             urlopen(

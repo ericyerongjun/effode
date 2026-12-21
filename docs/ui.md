@@ -1,6 +1,6 @@
 # Open a project bench in the browser
 
-Use `effode ui` when you want the same paper, chat, and verification tools without a coding agent. The interface listens on the local machine only. It calls the same Python APIs as the CLI. The bench uses the dark PaperBase library layout and color set. Chat uses the MatOpt conversation layout with that same color set.
+Use `effode ui` when you want the same paper, chat, and verification tools without a coding agent. The interface listens on the local machine only. It calls the same Python APIs as the CLI. The bench uses the dark PaperBase library layout and color set. The sidebar keeps the research-papers PaperBase design. The chat conversation keeps the original MatOpt structure, with that same PaperBase color set. Chat does not open a separate workspace pane.
 
 ## Bind a project first
 

@@ -28,7 +28,7 @@
       --status-reading-text: #5c9e6e;
     }
     * { box-sizing: border-box; }
-    html, body { height: 100%; }
+    html, body { height: 100%; overflow: hidden; }
     body {
       margin: 0;
       background: var(--bg-base);
@@ -36,10 +36,23 @@
       font: 14px/1.6 Inter, system-ui, sans-serif;
       -webkit-font-smoothing: antialiased;
     }
-    .shell { display: flex; min-height: 100vh; }
+    * {
+      scrollbar-width: thin;
+      scrollbar-color: #3d3d3a transparent;
+    }
+    *::-webkit-scrollbar { width: 8px; height: 8px; }
+    *::-webkit-scrollbar-track { background: transparent; }
+    *::-webkit-scrollbar-thumb {
+      background: #3d3d3a;
+      border-radius: 999px;
+    }
+    *::-webkit-scrollbar-thumb:hover { background: #4d4d4a; }
+    *::-webkit-scrollbar-corner { background: transparent; }
+    .shell { display: flex; height: 100vh; min-height: 0; overflow: hidden; }
     aside {
       width: 220px;
       flex-shrink: 0;
+      min-height: 0;
       border-right: 1px solid var(--border);
       display: flex;
       flex-direction: column;
@@ -60,6 +73,7 @@
       flex: 1;
       min-height: 0;
       overflow: auto;
+      overscroll-behavior: contain;
       padding: 0 8px 12px;
     }
     .chat-rail h2 {
@@ -134,8 +148,8 @@
     }
     h1 { margin: 0; font-size: 16px; font-weight: 600; }
     .stamp { color: var(--text-muted); font-size: 12px; }
-    main { padding: 20px; flex: 1; min-height: 0; overflow: auto; }
-    main.chat-main { padding: 0; }
+    main { padding: 20px; flex: 1; min-height: 0; overflow: auto; overscroll-behavior: contain; }
+    main.chat-main { padding: 0; overflow: hidden; }
     section { display: none; }
     section.active { display: block; }
     h2.page-title { margin: 0 0 16px; font-size: 22px; font-weight: 600; }
@@ -217,11 +231,12 @@
     .chip.status-unread { background: var(--status-unread-bg); color: var(--status-unread-text); border-color: transparent; }
     .chip.status-reading { background: var(--status-reading-bg); color: var(--status-reading-text); border-color: transparent; }
     #paper-detail article { margin-bottom: 16px; }
-    #chat.active {
+    #chat .matopt-conversation {
       display: flex;
-      flex-direction: column;
-      height: 100%;
+      flex: 1;
+      min-width: 0;
       min-height: 0;
+      flex-direction: column;
     }
     .chat-welcome {
       display: flex;
@@ -353,10 +368,12 @@
       width: auto;
       height: 28px;
       padding: 0 9px;
+      border: 0;
       border-radius: 7px;
       background: transparent;
       color: var(--text-secondary);
       font-size: 12px;
+      cursor: pointer;
     }
     .mode-switch button[aria-checked="true"] {
       background: var(--bg-surface);
@@ -378,7 +395,10 @@
       flex: 1;
       min-height: 0;
     }
-    .chat-stage[hidden] { display: none; }
+    .chat-welcome[hidden],
+    .chat-stage[hidden],
+    .workspace-pane[hidden],
+    .chat-dock[hidden] { display: none; }
     #chat-thread { flex: 1; }
     .workspace-pane {
       width: 240px;
@@ -394,17 +414,19 @@
       font-weight: 600;
     }
     .workspace-pane p { margin: 0 0 4px; color: var(--text-secondary); font-size: 12px; }
-    .composer button {
+    .composer button[type="submit"] {
       width: 36px;
       height: 36px;
       padding: 0;
+      border: 0;
       border-radius: 50%;
       background: var(--accent);
       color: white;
       font-size: 16px;
       line-height: 1;
+      cursor: pointer;
     }
-    .composer button:hover { background: var(--accent-hover); }
+    .composer button[type="submit"]:hover { background: var(--accent-hover); }
     .chat-rail button {
       overflow: hidden;
       text-overflow: ellipsis;
@@ -427,6 +449,209 @@
       overflow: auto;
       color: var(--text-primary);
     }
+    .shell[hidden], .matopt-shell[hidden], .matopt-sidebar[hidden], .matopt-side-pane[hidden], .matopt-welcome[hidden], .matopt-composer-dock[hidden], #chat-thread[hidden], .mo-navigation-search[hidden] { display: none !important; }
+    #chat {
+      --mo-canvas: var(--bg-base);
+      --mo-surface: var(--bg-surface);
+      --mo-surface-secondary: var(--bg-elevated);
+      --mo-text: var(--text-primary);
+      --mo-text-muted: var(--text-secondary);
+      --mo-text-faint: var(--text-muted);
+      --mo-border: var(--border);
+      --mo-accent: var(--accent);
+      --mo-on-accent: #ffffff;
+      --mo-reading-width: 800px;
+      background: var(--mo-canvas);
+      color: var(--mo-text);
+    }
+    #chat.active {
+      display: flex;
+      flex-direction: column;
+      height: 100%;
+      min-height: 0;
+      overflow: hidden;
+    }
+    .matopt-sidebar {
+      display: flex;
+      flex: 0 0 var(--mo-navigation-width);
+      width: var(--mo-navigation-width);
+      min-width: 0;
+      background: var(--mo-navigation);
+      border-right: 1px solid var(--mo-border);
+    }
+    .mo-navigation { display: flex; flex: 1; min-width: 0; min-height: 0; }
+    .mo-navigation-rail {
+      display: flex;
+      flex: 0 0 var(--mo-rail-width);
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+      padding: 14px 0;
+      border-right: 1px solid var(--mo-border);
+    }
+    .mo-navigation-brand, .mo-navigation-rail button {
+      display: grid;
+      place-items: center;
+      width: 40px;
+      height: 40px;
+      border: 0;
+      border-radius: 10px;
+      background: transparent;
+      color: var(--mo-text-muted);
+      cursor: pointer;
+      font: inherit;
+    }
+    .mo-navigation-brand { color: var(--mo-accent); font-weight: 700; margin-bottom: 12px; }
+    .mo-navigation-rail .mo-navigation-new { color: var(--mo-canvas); background: var(--mo-text); }
+    .mo-navigation-rail button:hover { background: var(--mo-surface-hover); color: var(--mo-text); }
+    .mo-navigation-panel { display: flex; flex: 1; min-width: 0; min-height: 0; flex-direction: column; }
+    .mo-navigation-header { display: flex; align-items: center; height: 64px; padding: 6px 22px 0; }
+    .mo-navigation-header h2 { margin: 0; font-size: 22px; font-weight: 500; }
+    .mo-navigation-search { padding: 0 14px 12px; }
+    .mo-navigation-search input { background: var(--mo-surface); }
+    .mo-navigation-history { flex: 1; min-height: 0; overflow: auto; padding: 0 12px 16px; }
+    .mo-navigation-group-heading h2 {
+      margin: 12px 10px 4px;
+      color: var(--mo-text-faint);
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+    }
+    .mo-navigation-chat-list { display: flex; flex-direction: column; gap: 2px; margin: 0; padding: 0; list-style: none; }
+    .mo-navigation-chat-list button {
+      display: block;
+      width: 100%;
+      min-height: 38px;
+      padding: 8px 11px;
+      border: 1px solid transparent;
+      border-radius: 9px;
+      background: transparent;
+      color: var(--mo-text);
+      text-align: left;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      cursor: pointer;
+      font: inherit;
+    }
+    .mo-navigation-chat-list button[aria-current="true"] {
+      background: var(--mo-surface);
+      border-color: var(--mo-border);
+    }
+    .mo-navigation-empty { margin: 10px 12px; color: var(--mo-text-muted); }
+    .matopt-main { display: flex; flex: 1; flex-direction: column; min-width: 0; }
+    .matopt-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      min-height: 62px;
+      gap: 16px;
+      padding: 10px 16px 10px 24px;
+      border-bottom: 1px solid var(--mo-border);
+    }
+    .matopt-header-title { display: flex; align-items: center; gap: 8px; min-width: 0; }
+    .matopt-task-identity h1 { margin: 0; font-size: 18px; font-weight: 500; }
+    .matopt-header-actions button, .matopt-header-title > button {
+      min-height: 34px;
+      border: 0;
+      background: transparent;
+      color: var(--mo-text-muted);
+      cursor: pointer;
+      font: inherit;
+    }
+    .matopt-workspace { display: flex; flex: 1; min-height: 0; overflow: hidden; }
+    .matopt-conversation { display: flex; flex: 1; min-width: 0; min-height: 0; flex-direction: column; }
+    .matopt-conversation-body { display: flex; flex: 1; min-height: 0; overflow: hidden; }
+    .matopt-welcome {
+      display: flex;
+      width: 100%;
+      align-items: center;
+      justify-content: center;
+      overflow: auto;
+      padding: 36px 40px 8vh;
+    }
+    .matopt-welcome-inner { width: 100%; max-width: 680px; }
+    .matopt-welcome h1 { margin: 0; max-width: 22ch; font-size: 40px; font-weight: 400; line-height: 1.15; }
+    .matopt-welcome-description { margin: 14px 0 32px; color: var(--mo-text-muted); font-size: 16px; line-height: 1.55; max-width: 46ch; }
+    .matopt-task-starters { display: flex; flex-wrap: wrap; gap: 8px 18px; margin-top: 18px; }
+    .matopt-task-starters button {
+      border: 0;
+      background: transparent;
+      color: var(--mo-text-muted);
+      cursor: pointer;
+      font: inherit;
+    }
+    .matopt-message-column { width: 100%; max-width: 792px; margin: 0 auto; padding: 32px 28px 24px; overflow: auto; }
+    #chat-thread { flex: 1; min-height: 0; overflow: auto; overscroll-behavior: contain; }
+    .matopt-user-content::before {
+      content: "You asked";
+      display: block;
+      margin-bottom: 6px;
+      color: var(--mo-text-faint);
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+    }
+    .matopt-user-content { margin: 0 0 28px; font-size: 22px; line-height: 1.42; }
+    .matopt-answer-author { margin: 0 0 10px; font-size: 14px; font-weight: 600; }
+    .matopt-answer-document { margin: 0 0 32px; font-size: 16px; line-height: 1.65; }
+    .matopt-answer-document h3 { margin: 18px 0 6px; font-size: 18px; font-weight: 500; }
+    .matopt-composer-dock { width: 100%; max-width: var(--mo-reading-width); margin: 0 auto; padding: 8px 28px 12px; }
+    .matopt-composer-modern {
+      padding: 6px;
+      border: 1px solid var(--mo-border);
+      border-radius: 14px;
+      background: var(--mo-surface);
+    }
+    .matopt-composer-modern:focus-within { border-color: var(--mo-accent); }
+    .matopt-composer-modern textarea {
+      width: 100%;
+      min-height: 64px;
+      padding: 10px 12px;
+      border: 0;
+      background: transparent;
+      color: var(--mo-text);
+      resize: none;
+      font: inherit;
+      font-size: 16px;
+    }
+    .matopt-composer-footer { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 2px 4px; }
+    .matopt-composer-send {
+      width: 36px;
+      height: 36px;
+      border: 0;
+      border-radius: 50%;
+      background: var(--mo-accent);
+      color: var(--mo-on-accent);
+      cursor: pointer;
+    }
+    .matopt-disclaimer { margin: 9px 0 0; text-align: center; color: var(--mo-text-muted); font-size: 12px; }
+    .matopt-side-pane {
+      display: flex;
+      flex: 0 0 32%;
+      min-width: 240px;
+      flex-direction: column;
+      margin: 16px 16px 16px 0;
+      overflow: hidden;
+      border: 1px solid var(--mo-border);
+      border-radius: 12px;
+      background: var(--mo-surface);
+    }
+    .matopt-pane-header { display: flex; align-items: center; justify-content: space-between; min-height: 56px; padding: 10px 16px; border-bottom: 1px solid var(--mo-border); }
+    .matopt-pane-header h2 { margin: 0; font-size: 16px; font-weight: 500; }
+    .matopt-pane-content { flex: 1; overflow: auto; padding: 12px 16px; }
+    .matopt-pane-content p { margin: 0 0 6px; color: var(--mo-text-muted); }
+    @media (max-width: 900px) {
+      .matopt-sidebar { position: fixed; inset: 0 auto 0 0; z-index: 60; width: min(320px, 88vw); box-shadow: 0 12px 40px rgb(0 0 0 / 35%); }
+      .matopt-main { width: 100%; }
+      .matopt-welcome { padding: 28px 16px 7vh; }
+      .matopt-welcome h1 { font-size: 32px; }
+      .matopt-composer-dock { padding: 8px 12px; }
+      .matopt-side-pane { position: absolute; inset: 0; z-index: 5; width: 100%; min-width: 0; margin: 0; border-radius: 0; }
+      .matopt-workspace { position: relative; }
+    }
     @media (max-width: 720px) {
       .shell { display: flex; flex-direction: column; height: 100vh; }
       aside {
@@ -440,7 +665,8 @@
       .chat-rail {
         flex: 0 0 auto;
         max-height: none;
-        overflow: hidden;
+        overflow-x: auto;
+        overflow-y: hidden;
         padding: 0 8px 8px;
       }
       .chat-rail h2, .vault-foot, .chat-group { display: none; }
@@ -475,7 +701,7 @@
   </style>
 </head>
 <body>
-  <div class="shell">
+  <div class="shell" id="bench-shell">
     <aside>
       <div class="brand">effode</div>
       <nav>
@@ -551,41 +777,41 @@
           <div id="paper-list"></div>
         </section>
         <section id="chat">
-          <div class="chat-welcome" id="chat-empty">
-            <div class="chat-welcome-inner">
-              <h1>What would you like to work on?</h1>
-              <p class="chat-welcome-description">Mat explains and computes. Opt works on the research project. Follow-ups stay in this chat.</p>
-              <div id="composer-welcome"></div>
-              <div class="chat-starters" aria-label="Start with a draft">
-                <button type="button" data-mode="mat" data-draft="Compare the two groups in this table with a hypothesis test.&#10;&#10;group,score&#10;A,12&#10;A,15&#10;B,18&#10;B,17">Compare two groups</button>
-                <button type="button" data-mode="mat" data-draft="Fit a regression for this table and interpret the coefficients.&#10;&#10;hours,score&#10;1,42&#10;2,48&#10;3,55">Fit a regression</button>
-                <button type="button" data-mode="mat" data-draft="Minimize f(x, y) = (x - 1)^2 + 10*(y - x^2)^2. Try more than one start and check that the result is a minimum.">Minimize a function</button>
-                <button type="button" data-mode="opt" data-draft="Review the files in this research project and say what should change.">Review project files</button>
+          <div class="matopt-conversation" aria-label="Conversation">
+            <div class="matopt-conversation-body">
+              <div class="matopt-welcome" id="chat-empty">
+                <div class="matopt-welcome-inner">
+                  <h1>What would you like to work on?</h1>
+                  <p class="matopt-welcome-description">Explore data, solve a problem, or build something useful.</p>
+                  <div id="composer-welcome"></div>
+                  <div class="matopt-task-starters" aria-label="Start with a draft">
+                    <button type="button" data-mode="mat" data-draft="Compare the two groups in this table with a hypothesis test.&#10;&#10;group,score&#10;A,12&#10;A,15&#10;B,18&#10;B,17">Compare two groups</button>
+                    <button type="button" data-mode="mat" data-draft="Fit a regression for this table and interpret the coefficients.&#10;&#10;hours,score&#10;1,42&#10;2,48&#10;3,55">Fit a regression</button>
+                    <button type="button" data-mode="mat" data-draft="Minimize f(x, y) = (x - 1)^2 + 10*(y - x^2)^2. Try more than one start and check that the result is a minimum.">Minimize a function</button>
+                    <button type="button" data-mode="opt" data-draft="Review the files in this research project and say what should change.">Review project files</button>
+                  </div>
+                </div>
               </div>
+              <div id="chat-thread" hidden></div>
             </div>
-          </div>
-          <div class="chat-stage" id="chat-stage" hidden>
-            <div id="chat-thread"></div>
-            <aside class="workspace-pane" id="workspace-pane" hidden>
-              <h2>Workspace</h2>
-              <div id="workspace-files"></div>
-            </aside>
-          </div>
-          <p class="status" id="chat-status"></p>
-          <div class="chat-dock" id="chat-dock" hidden>
-            <div id="composer-dock"></div>
-          </div>
-          <form class="composer" id="chat-form">
-            <textarea id="chat-input" rows="2" placeholder="Write a message"></textarea>
-            <div class="composer-footer">
-              <div class="mode-switch" role="radiogroup" aria-label="Mode">
-                <button type="button" role="radio" data-mode="auto" aria-checked="true">Auto</button>
-                <button type="button" role="radio" data-mode="mat" aria-checked="false">Mat</button>
-                <button type="button" role="radio" data-mode="opt" aria-checked="false">Opt</button>
+            <p class="status" id="chat-status"></p>
+            <div class="matopt-composer-dock" id="chat-dock" hidden>
+              <div id="composer-dock"></div>
+              <p class="matopt-disclaimer">Check important results.</p>
+            </div>
+            <p class="matopt-disclaimer matopt-welcome-disclaimer" id="chat-welcome-note">Check important results.</p>
+            <form class="matopt-composer matopt-composer-modern" id="chat-form">
+              <textarea id="chat-input" rows="2" placeholder="Write a message" aria-label="Task instructions"></textarea>
+              <div class="matopt-composer-footer">
+                <div class="mode-switch" role="radiogroup" aria-label="Mode">
+                  <button type="button" role="radio" data-mode="auto" aria-checked="true">Auto</button>
+                  <button type="button" role="radio" data-mode="mat" aria-checked="false">Mat</button>
+                  <button type="button" role="radio" data-mode="opt" aria-checked="false">Opt</button>
+                </div>
+                <button class="matopt-composer-send" type="submit" aria-label="Send">↑</button>
               </div>
-              <button type="submit" aria-label="Send">↑</button>
-            </div>
-          </form>
+            </form>
+          </div>
         </section>
         <section id="verify">
           <h2 class="page-title">Verify</h2>
@@ -840,6 +1066,8 @@
     let activeChatId = null;
     let projectTitle = "effode";
     let chatMode = "auto";
+    let chatCache = [];
+    let chatQuery = "";
     function setChatMode(mode) {
       chatMode = mode;
       document.querySelectorAll(".mode-switch button").forEach((button) => {
@@ -851,6 +1079,7 @@
       const slot = document.getElementById(empty ? "composer-welcome" : "composer-dock");
       slot.append(form);
       document.getElementById("chat-dock").hidden = empty;
+      document.getElementById("chat-welcome-note").hidden = !empty;
     }
     function setChatHeader(title) {
       document.getElementById("project-name").textContent = title || "New chat";
@@ -861,12 +1090,12 @@
       document.getElementById("project-meta").textContent = "Private vault";
     }
     function showPanel(name) {
-      document.querySelectorAll("nav button").forEach((item) => item.removeAttribute("aria-current"));
-      const current = document.querySelector('nav button[data-panel="' + name + '"]');
+      document.querySelectorAll("#bench-shell nav button").forEach((item) => item.removeAttribute("aria-current"));
+      const current = document.querySelector('#bench-shell nav button[data-panel="' + name + '"]');
       if (current) current.setAttribute("aria-current", "page");
-      document.querySelectorAll("section").forEach((section) => section.classList.remove("active"));
+      document.querySelectorAll("#bench-shell section").forEach((section) => section.classList.remove("active"));
       document.getElementById(name).classList.add("active");
-      document.querySelector("main").classList.toggle("chat-main", name === "chat");
+      document.querySelector("#bench-shell main").classList.toggle("chat-main", name === "chat");
       if (name !== "chat") restoreProjectHeader();
     }
     function chatGroup(updated) {
@@ -877,22 +1106,15 @@
       return stamp >= today.getTime() ? "Today" : "Earlier";
     }
     function renderChatList(chats) {
+      chatCache = chats;
       const root = document.getElementById("chat-list");
       root.innerHTML = "";
-      if (!chats.length) {
+      const visible = chats.filter((chat) => (chat.title || "").toLowerCase().includes(chatQuery));
+      if (!visible.length) {
         root.innerHTML = "<p class='empty'>No chats yet.</p>";
         return;
       }
-      let group = "";
-      for (const chat of chats) {
-        const next = chatGroup(chat.updated_at);
-        if (next !== group) {
-          group = next;
-          const heading = document.createElement("p");
-          heading.className = "chat-group";
-          heading.textContent = group;
-          root.append(heading);
-        }
+      for (const chat of visible) {
         const button = document.createElement("button");
         button.type = "button";
         button.textContent = chat.title || "Untitled chat";
@@ -932,62 +1154,38 @@
     function renderChat(chat) {
       activeChatId = chat ? chat.id : null;
       const empty = document.getElementById("chat-empty");
-      const stage = document.getElementById("chat-stage");
       const thread = document.getElementById("chat-thread");
       thread.innerHTML = "";
       const messages = (chat && chat.messages) || [];
       const blank = messages.length === 0;
       empty.hidden = !blank;
-      stage.hidden = blank;
+      thread.hidden = blank;
       placeComposer(blank);
-      setChatHeader(chat ? chat.title : "New chat");
+      setChatHeader(chat ? chat.title : "New task");
       let lastMode = "";
       if (!blank) {
         const column = document.createElement("div");
-        column.className = "chat-column";
+        column.className = "matopt-message-column";
         for (const message of messages) {
-          const turn = document.createElement("article");
-          turn.className = "turn " + message.role;
-          const label = document.createElement("p");
-          label.className = "turn-label";
-          label.textContent = message.role === "user" ? "You asked" : "effode";
-          turn.append(label);
-          if (message.role === "assistant" && message.mode) {
-            lastMode = message.mode;
-            const badge = document.createElement("span");
-            badge.className = "mode-badge";
-            badge.dataset.mode = message.mode;
-            badge.textContent = message.mode === "opt" ? "Opt" : "Mat";
-            turn.append(badge);
+          if (message.role === "user") {
+            const body = document.createElement("div");
+            body.className = "matopt-user-content";
+            body.textContent = message.content;
+            column.append(body);
+            continue;
           }
+          if (message.mode) lastMode = message.mode;
+          const author = document.createElement("div");
+          author.className = "matopt-answer-author";
+          author.textContent = message.mode === "opt" ? "Opt" : "Mat";
           const body = document.createElement("div");
-          body.className = "turn-body";
-          if (message.role === "assistant") renderReply(body, message.content);
-          else body.textContent = message.content;
-          turn.append(body);
-          column.append(turn);
+          body.className = "matopt-answer-document";
+          renderReply(body, message.content);
+          column.append(author, body);
         }
         thread.append(column);
       }
       thread.scrollTop = thread.scrollHeight;
-      showWorkspace(lastMode === "opt").catch((error) => panelStatus("chat-status", error.message, true));
-    }
-    async function showWorkspace(open) {
-      const pane = document.getElementById("workspace-pane");
-      pane.hidden = !open;
-      if (!open) return;
-      const payload = await api("/api/workspace");
-      const root = document.getElementById("workspace-files");
-      root.innerHTML = "";
-      if (!(payload.files || []).length) {
-        root.innerHTML = "<p>No visible files in the research project.</p>";
-        return;
-      }
-      for (const name of payload.files) {
-        const line = document.createElement("p");
-        line.textContent = name;
-        root.append(line);
-      }
     }
     async function refreshChats() {
       const payload = await api("/api/chats");
@@ -1002,13 +1200,14 @@
     }
     function startNewChat() {
       showPanel("chat");
+      setChatMode("auto");
       renderChat(null);
       panelStatus("chat-status", "", false);
       document.getElementById("chat-input").value = "";
       document.getElementById("chat-input").focus();
       refreshChats().catch((error) => panelStatus("chat-status", error.message, true));
     }
-    document.querySelectorAll("nav button").forEach((button) => {
+    document.querySelectorAll("#bench-shell nav button").forEach((button) => {
       button.addEventListener("click", async () => {
         if (button.dataset.panel === "chat") {
           startNewChat();
@@ -1158,7 +1357,7 @@
     document.querySelectorAll(".mode-switch button").forEach((button) => {
       button.addEventListener("click", () => setChatMode(button.dataset.mode || "auto"));
     });
-    document.querySelectorAll(".chat-starters button").forEach((button) => {
+    document.querySelectorAll(".matopt-task-starters button").forEach((button) => {
       button.addEventListener("click", () => {
         const input = document.getElementById("chat-input");
         input.value = button.dataset.draft || "";
