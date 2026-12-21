@@ -10,6 +10,7 @@ from typing import Any
 from urllib.parse import parse_qs, urlparse
 
 from .brainstorm import brainstorm
+from .chats import ChatStore
 from .papers import Vault, discover_arxiv, discover_huggingface
 from .project import Project
 from .storage import Storage
@@ -77,6 +78,17 @@ class _Handler(BaseHTTPRequestHandler):
             if parsed.path == "/api/project":
                 self._json(200, self.bound.as_dict())
                 return
+            if parsed.path == "/api/workspace":
+                from .chats import workspace_files
+
+                self._json(
+                    200,
+                    {
+                        "root": str(self.bound.root),
+                        "files": workspace_files(self.bound.root),
+                    },
+                )
+                return
             if parsed.path == "/api/catalog":
                 from dataclasses import asdict
 
@@ -104,6 +116,19 @@ class _Handler(BaseHTTPRequestHandler):
                         "datasets_read_only": storage.datasets_read_only,
                     },
                 )
+                return
+            if parsed.path == "/api/chats":
+                store = ChatStore.open(
+                    self.bound, storage=self.bound_storage, create=False
+                )
+                self._json(200, {"chats": store.list_chats()})
+                return
+            if parsed.path.startswith("/api/chats/"):
+                chat_id = int(parsed.path.rsplit("/", 1)[-1])
+                store = ChatStore.open(
+                    self.bound, storage=self.bound_storage, create=False
+                )
+                self._json(200, store.get(chat_id))
                 return
             if parsed.path == "/api/papers":
                 vault = Vault.open(
@@ -202,6 +227,28 @@ class _Handler(BaseHTTPRequestHandler):
                     200,
                     vault.add_to_collection(
                         int(payload["collection_id"]), int(payload["paper_id"])
+                    ),
+                )
+                return
+            if parsed.path == "/api/chats":
+                store = ChatStore.open(self.bound, storage=self.bound_storage)
+                self._json(
+                    200,
+                    store.start(
+                        str(payload.get("message") or ""),
+                        mode=str(payload.get("mode") or "auto"),
+                    ),
+                )
+                return
+            if parsed.path.startswith("/api/chats/"):
+                chat_id = int(parsed.path.rsplit("/", 1)[-1])
+                store = ChatStore.open(self.bound, storage=self.bound_storage)
+                self._json(
+                    200,
+                    store.reply(
+                        chat_id,
+                        str(payload.get("message") or ""),
+                        mode=str(payload.get("mode") or "auto"),
                     ),
                 )
                 return
