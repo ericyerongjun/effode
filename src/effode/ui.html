@@ -1194,12 +1194,14 @@
     }
     async function openChat(chatId) {
       const chat = await api("/api/chats/" + chatId);
+      chatView += 1;
       showPanel("chat");
       renderChat(chat);
       await refreshChats();
       document.getElementById("chat-input").focus();
     }
     function startNewChat() {
+      chatView += 1;
       showPanel("chat");
       setChatMode("auto");
       renderChat(null);
@@ -1332,18 +1334,21 @@
         root.innerHTML = "<p class='meta'>No catalog entries matched.</p>";
       }
     });
+    let chatView = 0;
     document.getElementById("chat-form").addEventListener("submit", async (event) => {
       event.preventDefault();
       const input = document.getElementById("chat-input");
       const message = input.value.trim();
       if (!message) return;
+      const originChatId = activeChatId;
+      const view = chatView;
       try {
-        const chat = activeChatId
-          ? await post("/api/chats/" + activeChatId, {message, mode: chatMode})
+        const chat = originChatId
+          ? await post("/api/chats/" + originChatId, {message, mode: chatMode})
           : await post("/api/chats", {message, mode: chatMode});
-        input.value = "";
+        if (input.value.trim() === message) input.value = "";
         panelStatus("chat-status", "", false);
-        renderChat(chat);
+        if (chatView === view) renderChat(chat);
         await refreshChats();
       } catch (error) {
         panelStatus("chat-status", error.message, true);
