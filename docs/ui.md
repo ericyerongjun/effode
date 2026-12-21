@@ -1,6 +1,6 @@
 # Open a project bench in the browser
 
-Use `effode ui` when you want the same paper, brainstorm, and verification tools without a coding agent. The interface listens on the local machine only. It calls the same Python APIs as the CLI.
+Use `effode ui` when you want the same paper, brainstorm, and verification tools without a coding agent. The interface listens on the local machine only. It calls the same Python APIs as the CLI. The bench uses the dark PaperBase library layout and color set.
 
 ## Bind a project first
 
